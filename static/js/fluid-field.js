@@ -109,11 +109,11 @@
     restSpeed: 4,         // px/s; below this everywhere the field is zeroed
     // Free surface
     gravity: 50000,       // px/s^2; sets wave speeds and the wake's crest spacing
-    heightScale: 0.000052, // px of surface per unit pressure; 1/gravity is true
+    heightScale: 0.00004, // px of surface per unit pressure; 1/gravity is true
                           // proportions, larger exaggerates relief like a relief map
     depth: 480,           // px; keeps every reachable stroke speed well below sqrt(g d)
     surfaceViscosity: 150, // px^2/s; waves decay at 2 nu k^2, so short ripples die first
-    surfaceDamping: 7,    // 1/s; decay common to every wave; keeps ripples near the stroke
+    surfaceDamping: 10,   // 1/s; decay common to every wave; keeps ripples near the stroke
     surfaceResponse: 0.05, // s; smooths the pressure target between pointer samples
     surfaceHighPass: 2,   // cells; box radius removing the closed tank's global tilt
     surfaceMargin: 12,    // cells; at least this much absorbing water around the viewport

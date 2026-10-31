@@ -35,7 +35,7 @@ for (const pathname of ['/projects/mu/', '/projects/ogma/', '/tooling/twister/']
         appended[0].events.load();
         await Promise.resolve();
         assert.equal(appended.length, 2);
-        assert.equal(appended[1].src, '/static/js/fluid-field.js?v=2');
+        assert.equal(appended[1].src, '/static/js/fluid-field.js?v=3');
         appended[1].events.load();
         await Promise.resolve();
         assert.equal(appended.length, 3);
