@@ -37,7 +37,7 @@ const at = (field, name, x, y) => {
   return field.out[name][j * field.nx + i];
 };
 
-const finite = field => ['u', 'v', 'pressure', 'curl']
+const finite = field => ['u', 'v', 'pressure', 'curl', 'surface']
   .every(name => field.out[name].every(Number.isFinite));
 
 // Strongest positive and negative vorticity locations.
@@ -148,6 +148,7 @@ test('after stopping, the wake keeps evolving and then becomes completely still'
   assert.equal(field.maxSpeed, 0);
   assert.ok(field.out.u.every(value => value === 0));
   assert.ok(field.out.curl.every(value => value === 0));
+  assert.ok(field.out.surface.every(value => value === 0), 'the surface is flat again');
   assert.equal(field.step(1 / 60), false);
 });
 
@@ -284,4 +285,106 @@ test('queued obstacle work per step is bounded', () => {
   flood.step(1 / 60);
   tail.step(1 / 60);
   assert.deepEqual(Array.from(flood.out.u), Array.from(tail.out.u));
+});
+
+// --- Free surface --------------------------------------------------------
+
+// Crest positions along a row, behind the stick, refined by a parabola.
+const crests = (field, y, x0, x1) => {
+  const j = Math.floor(y / field.h), xs = [], hs = [];
+  for (let i = 0; i < field.nx; i++) {
+    const x = (i + 0.5) * field.h;
+    if (x > x0 && x < x1) { xs.push(x); hs.push(field.out.surface[j * field.nx + i]); }
+  }
+  const found = [];
+  for (let k = 1; k < hs.length - 1; k++) {
+    const [a, b, c] = [hs[k - 1], hs[k], hs[k + 1]];
+    if (b > a && b >= c && b > 0.02) found.push(xs[k] + 0.5 * (a - c) / (a - 2 * b + c) * field.h);
+  }
+  return found;
+};
+
+test('a steadily moving stick leaves a Kelvin wake: crests 2 pi v^2 / g apart', () => {
+  // Nothing in the solver mentions Kelvin; the spacing follows from the
+  // deep-water dispersion relation alone. Damping only sets how far the wake
+  // reaches, not its spacing, so it is lowered here to leave several crests.
+  for (const speed of [1200, 1500]) {
+    const field = create(2400, 900, { surfaceDamping: 1 });
+    const seconds = 1900 / speed;
+    drive(field, sweep(100, 2000, 450, seconds), seconds);
+    const found = crests(field, 450, 2000 - 1400, 2000 - 120);
+    const gaps = found.slice(1).map((x, k) => x - found[k]);
+    assert.ok(gaps.length >= 2, `${speed} px/s: ${found.length} crests`);
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    const kelvin = 2 * Math.PI * speed * speed / field.options.gravity;
+    assert.ok(Math.abs(mean - kelvin) < kelvin * 0.12, `${speed} px/s: spacing ${mean} vs ${kelvin}`);
+  }
+});
+
+test('waves reach water the current never touches', () => {
+  // Radiation itself, with light damping; the defaults deliberately keep
+  // ripples close to the stroke (next test).
+  const field = create(1440, 900, { surfaceDamping: 1 });
+  const end = drive(field, sweep(500, 800, 450, 0.3), 0.3);
+  let surface = 0, current = 0;
+  drive(field, () => null, 0.8, (t, f) => {
+    for (const y of [120, 780]) {
+      for (let x = 500; x <= 800; x += 20) {
+        surface = Math.max(surface, Math.abs(at(f, 'surface', x, y)));
+        current = Math.max(current, Math.hypot(at(f, 'u', x, y), at(f, 'v', x, y)));
+      }
+    }
+  }, { start: end });
+  assert.ok(surface > 0.25, `ring height ${surface} px`);
+  assert.ok(current < 60, `current ${current} px/s`);
+});
+
+test('ripples fade before they spread far from the stroke', () => {
+  // Far-spreading rings were hard to look at: with the default damping no
+  // ripple steep enough to glint (slope 0.03) gets far from a quick flick.
+  const field = create(1440, 900);
+  const end = drive(field, sweep(560, 860, 450, 0.25), 0.25);
+  let reach = 0;
+  drive(field, () => null, 2, (t, f) => {
+    const s = f.out.surface, { nx, ny, h } = f;
+    for (let j = 1; j < ny - 1; j++) {
+      for (let i = 1; i < nx - 1; i++) {
+        const c = j * nx + i;
+        if (Math.hypot(s[c + 1] - s[c - 1], s[c + nx] - s[c - nx]) / (2 * h) < 0.03) continue;
+        const x = (i + 0.5) * h, y = (j + 0.5) * h;
+        reach = Math.max(reach, Math.hypot(x - Math.max(560, Math.min(860, x)), y - 450));
+      }
+    }
+  }, { start: end });
+  assert.ok(reach < 230, `ripples reach ${reach} px from the stroke`);
+});
+
+test('waves leave the screen instead of wrapping round to the other side', () => {
+  // Against the same stroke with a margin far too wide for anything to cross.
+  const run = surfaceMargin => {
+    const field = create(1440, 900, { surfaceMargin });
+    const end = drive(field, sweep(1100, 1420, 450, 0.3), 0.3);
+    const frames = [];
+    drive(field, () => null, 1.5, (t, f) => frames.push(Float32Array.from(f.out.surface)), { start: end });
+    return frames;
+  };
+  const near = run(12), far = run(150);
+  let diff = 0, peak = 0;
+  near.forEach((frame, k) => frame.forEach((value, c) => {
+    diff = Math.max(diff, Math.abs(value - far[k][c]));
+    peak = Math.max(peak, Math.abs(far[k][c]));
+  }));
+  assert.ok(diff < peak * 0.01, `difference ${diff} px vs peak ${peak} px`);
+});
+
+test('scrolling carries the surface with the page', () => {
+  const field = create(1440, 900);
+  drive(field, sweep(300, 900, 450, 0.4), 0.4);
+  const xs = [500, 580, 660, 740, 820];
+  const before = xs.map(x => at(field, 'surface', x, 450));
+  field.translate(0, 100);
+  const after = xs.map(x => at(field, 'surface', x, 350));
+  const scale = Math.max(...before.map(Math.abs));
+  assert.ok(scale > 1, 'there is a surface to carry');
+  before.forEach((value, k) => assert.ok(Math.abs(after[k] - value) < scale * 0.1, `${value} -> ${after[k]}`));
 });

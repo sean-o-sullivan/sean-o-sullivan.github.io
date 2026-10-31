@@ -35,11 +35,11 @@ for (const pathname of ['/projects/mu/', '/projects/ogma/', '/tooling/twister/']
         appended[0].events.load();
         await Promise.resolve();
         assert.equal(appended.length, 2);
-        assert.equal(appended[1].src, '/static/js/fluid-field.js?v=1');
+        assert.equal(appended[1].src, '/static/js/fluid-field.js?v=2');
         appended[1].events.load();
         await Promise.resolve();
         assert.equal(appended.length, 3);
-        assert.equal(appended[2].src, '/static/js/cursor-ripple.js?v=5');
+        assert.equal(appended[2].src, '/static/js/cursor-ripple.js?v=6');
         for (const element of appended.slice(1)) assert.ok(homepage.includes(`src="${element.src}"`));
         appended[2].events.load();
         await finished;

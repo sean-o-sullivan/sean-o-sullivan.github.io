@@ -1,19 +1,20 @@
 // Shared fluid wake for the homepage and portfolio pages.
 //
 // The mouse is a moving obstacle in a low-resolution incompressible flow
-// (fluid-field.js). The flow is shown in two independent layers:
+// with a free surface (fluid-field.js). The water is shown in two
+// independent layers:
 //
 // 1. The page beneath. Chromium can run an SVG filter as a backdrop-filter,
 //    so the real rendered page is displaced by a map built from the field
 //    (feFlood blocks -> feGaussianBlur -> feDisplacementMap). No capture,
 //    no readback and no bitmap encoding: the map is a few hundred filter
 //    attributes. Safari ignores SVG backdrop filters and Firefox parses but
-//    does not draw them, so those browsers get a backdrop blur clipped to
-//    contours of the same field instead.
-// 2. Surface light. A WebGL2 canvas draws small specular glints wherever the
-//    slope of a surface height (taken from the solver's pressure: dimples in
-//    eddy cores, a bump ahead of the stick) would mirror a light into view.
-//    Without WebGL2 this layer is simply absent.
+//    does not draw them, so those browsers get no page layer (a blur clipped
+//    to the field read as a smudged disc, not refraction).
+// 2. Surface light. A WebGL2 canvas draws small specular glints, split into
+//    a spectrum, wherever the slope of the solver's free surface (dimples in
+//    eddy cores, a bump ahead of the stick, and the waves they radiate)
+//    would mirror a light into view. Without WebGL2 this layer is absent.
 //
 // Everything is pointer-transparent and aria-hidden. The loop stops as soon
 // as the water is still.
@@ -37,7 +38,6 @@
   // nothing, so feature detection alone cannot be trusted here.
   const refracts = backdrop && brands.some(b => b.brand === 'Chromium') &&
     supports('backdrop-filter', 'url(#a)');
-  const clips = backdrop && !refracts && supports('clip-path', 'path("M0 0L1 0L1 1Z")');
 
   const LIFTED = 'a, button, input, select, textarea, label, summary, video, audio, iframe, ' +
     '[contenteditable], .image-lightbox';
@@ -45,11 +45,10 @@
   const MAX_POINTS = 64;        // pointer samples consumed per frame
   const MAX_FLOODS = 420;       // displacement blocks per frame
   const DISPLACE_MAX = 7;       // px
+  // Dispersion of the page (Chromium): red bends least, blue most.
+  const SPECTRUM = [0.8, 1, 1.2];
   const FLOW_DRAG = 0.075;      // content offset (px) per (px/s)^0.6 of current
-  const SLOPE_GAIN = 0.00009;   // px offset per unit pressure gradient
-  const HEIGHT_RADIUS = 3;      // cells; ~3.5 cell Gaussian high-pass of pressure
-  const SURFACE_LIFT = 0.00004; // px of surface height per unit pressure
-  const SURFACE_RESPONSE = 0.08; // s; smooth pressure pulses between pointer events
+  const REFRACTION = 2.25;      // px offset per unit surface slope
   const FLOW_RESPONSE = 0.045;   // s; keep slow, pixel-quantised movement continuous
   const BLUR_RELEASE = 0.24;     // s; clear the text before the current settles
 
@@ -73,65 +72,27 @@
     h: Math.max(1, document.documentElement.clientHeight || window.innerHeight || 1)
   });
 
-  // Surface height and page offsets on the solver grid, shared by layers.
-  //
-  // Height follows the solver's pressure (low in eddy cores, raised ahead of
-  // the stick). A closed incompressible tank answers every push instantly
-  // with a domain-wide pressure tilt; a real free surface would not, so the
-  // large-scale part is removed and only local structure is kept.
+  // Page offsets on the solver grid, shared by layers. The surface height
+  // itself (px) is the solver's free surface: dimples in eddy cores, a bump
+  // ahead of the stick, and the waves they radiate.
   let surface = null;
-  const boxRows = (src, dst, nx, ny, r) => {
-    for (let j = 0; j < ny; j++) {
-      const row = j * nx;
-      let sum = 0, n = 0;
-      for (let i = 0; i <= r && i < nx; i++) { sum += src[row + i]; n++; }
-      for (let i = 0; i < nx; i++) {
-        dst[row + i] = sum / n;
-        const add = i + r + 1, drop = i - r;
-        if (add < nx) { sum += src[row + add]; n++; }
-        if (drop >= 0) { sum -= src[row + drop]; n--; }
-      }
-    }
-  };
-  const boxCols = (src, dst, nx, ny, r) => {
-    for (let i = 0; i < nx; i++) {
-      let sum = 0, n = 0;
-      for (let j = 0; j <= r && j < ny; j++) { sum += src[j * nx + i]; n++; }
-      for (let j = 0; j < ny; j++) {
-        dst[j * nx + i] = sum / n;
-        const add = j + r + 1, drop = j - r;
-        if (add < ny) { sum += src[add * nx + i]; n++; }
-        if (drop >= 0) { sum -= src[drop * nx + i]; n--; }
-      }
-    }
-  };
   const shape = (f, dt) => {
     const { nx, ny, h, out } = f;
     const cells = nx * ny;
-    if (!surface || surface.height.length !== cells) {
+    if (!surface || surface.offset.length !== cells * 3) {
       surface = {
-        height: new Float32Array(cells),
-        work: new Float32Array(cells),
-        scratch: new Float32Array(cells),
-        offset: new Float32Array(cells * 3)
+        height: out.surface,
+        offset: new Float32Array(cells * 3),
+        lit: new Float32Array(cells),
+        calm: new Float32Array(cells).fill(Infinity),
+        owner: new Int32Array(cells).fill(-1)
       };
     }
-    const { height, work, scratch, offset } = surface;
+    surface.height = out.surface;
+    const { height, offset } = surface;
     const elapsed = clamp(dt, 1 / 240, 1 / 30);
-    const heightBlend = 1 - Math.exp(-elapsed / SURFACE_RESPONSE);
     const flowBlend = 1 - Math.exp(-elapsed / FLOW_RESPONSE);
-    const p = out.pressure, u = out.u, v = out.v, curl = out.curl;
-    // Three box passes each way approximate a Gaussian low-pass; a single
-    // box would leave square artefacts around sharp features.
-    work.set(p);
-    for (let pass = 0; pass < 3; pass++) {
-      boxRows(work, scratch, nx, ny, HEIGHT_RADIUS);
-      boxCols(scratch, work, nx, ny, HEIGHT_RADIUS);
-    }
-    // Projection pressure is an instantaneous constraint, not surface height.
-    // Let the visible surface respond over time instead of flashing on every
-    // newly arrived pointer sample (especially slow integer-pixel movement).
-    for (let c = 0; c < cells; c++) height[c] += heightBlend * (p[c] - work[c] - height[c]);
+    const u = out.u, v = out.v, curl = out.curl;
     const inv = 0.5 / h;
     for (let j = 0; j < ny; j++) {
       const jm = j > 0 ? j - 1 : 0, jp = j < ny - 1 ? j + 1 : ny - 1;
@@ -148,8 +109,8 @@
         // Below ~10 px/s the water is treated as still (no far-field drift).
         const drag = speed > 1e-3 ?
           FLOW_DRAG * Math.pow(speed, 0.6) / speed * smooth((speed - 6) / 30) : 0;
-        let dx = drag * u[c] + SLOPE_GAIN * gx;
-        let dy = drag * v[c] + SLOPE_GAIN * gy;
+        let dx = drag * u[c] + REFRACTION * gx;
+        let dy = drag * v[c] + REFRACTION * gy;
         const m = Math.sqrt(dx * dx + dy * dy);
         if (m > 1e-6) {
           const k = DISPLACE_MAX * Math.tanh(m / DISPLACE_MAX) / m;
@@ -166,6 +127,56 @@
       }
     }
     return surface;
+  };
+
+  // Per-cell visibility of the soft blur. Each cell belongs to the stroke
+  // that last lit it, and each stroke fades on its own clock, so a new
+  // stroke never relights or freezes an older wake that is still moving.
+  // Water that has been still for a while joins the current stroke; so does
+  // water the stick passes near. (Eddy cores pass through zero
+  // displacement, hence the calm time and the turbidity test.)
+  const STILL = 0.3;            // px of displacement treated as still water
+  const CALM = 0.3;             // s still before water counts as fresh
+  const NEAR = 3;               // cells around the stick that a stroke relights
+  let clock = 0;                // s, advanced per frame
+  let stroke = 0;               // current stroke id
+  const strokeLast = new Map(); // stroke id -> clock at its last pointer sample
+  const strokeGain = id => {
+    const last = strokeLast.get(id);
+    if (last === undefined) return 0;
+    return Math.exp(-Math.max(0, clock - last - STROKE_GAP / 1000) / BLUR_RELEASE);
+  };
+  const latch = (f, water, strokes, dt) => {
+    const { nx, ny, h } = f;
+    const { offset: d, lit, calm, owner } = water;
+    for (let c = 0; c < lit.length; c++) {
+      const m = Math.sqrt(d[c * 3] * d[c * 3] + d[c * 3 + 1] * d[c * 3 + 1]);
+      // Still means neither displaced nor rotating (the soft channel also
+      // carries turbidity from eddy cores, which barely move the page).
+      calm[c] = m < STILL && d[c * 3 + 2] < 0.05 ? calm[c] + dt : 0;
+      if (calm[c] >= CALM) owner[c] = stroke;
+    }
+    for (const s of strokes) {
+      for (let e = 0; e < 4; e += 2) {
+        const ci = Math.floor(s[e] / h), cj = Math.floor(s[e + 1] / h);
+        for (let j = Math.max(0, cj - NEAR); j <= Math.min(ny - 1, cj + NEAR); j++) {
+          for (let i = Math.max(0, ci - NEAR); i <= Math.min(nx - 1, ci + NEAR); i++) {
+            if ((i - ci) * (i - ci) + (j - cj) * (j - cj) <= NEAR * NEAR) owner[j * nx + i] = stroke;
+          }
+        }
+      }
+    }
+    const gains = new Map();
+    for (let c = 0; c < lit.length; c++) {
+      const id = owner[c];
+      let g = gains.get(id);
+      if (g === undefined) { g = strokeGain(id); gains.set(id, g); }
+      lit[c] = g;
+    }
+    // Forget strokes that have fully faded.
+    for (const [id, last] of strokeLast) {
+      if (id !== stroke && clock - last > STROKE_GAP / 1000 + 8 * BLUR_RELEASE) strokeLast.delete(id);
+    }
   };
 
   // --- Layer 1a: SVG displacement of the page (Chromium) -------------------
@@ -197,9 +208,28 @@
     // Blocks are inserted before the merge as the pool grows.
     filter.append(merge);
     const smoothMap = el('feGaussianBlur', { in: 'blocks', stdDeviation: '20', result: 'map' });
-    el('feDisplacementMap', {
-      in: 'SourceGraphic', in2: 'map', scale: String(DISPLACE_MAX * 2),
-      xChannelSelector: 'R', yChannelSelector: 'G', result: 'moved'
+    // Displace the page once per colour channel at its own strength, keep
+    // that channel from each, and add them back together. Where the map is
+    // neutral all three agree; where the water bends, edges split into colour.
+    const ISOLATE = [
+      '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0',
+      '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0',
+      '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0'
+    ];
+    SPECTRUM.forEach((k, c) => {
+      el('feDisplacementMap', {
+        in: 'SourceGraphic', in2: 'map', scale: String(DISPLACE_MAX * 2 * k),
+        xChannelSelector: 'R', yChannelSelector: 'G', result: `moved${c}`
+      });
+      el('feColorMatrix', { in: `moved${c}`, type: 'matrix', values: ISOLATE[c], result: `channel${c}` });
+    });
+    el('feComposite', {
+      in: 'channel0', in2: 'channel1', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0',
+      result: 'channels01'
+    });
+    el('feComposite', {
+      in: 'channels01', in2: 'channel2', operator: 'arithmetic', k1: '0', k2: '1', k3: '1', k4: '0',
+      result: 'moved'
     });
     el('feGaussianBlur', { in: 'moved', stdDeviation: '0.55', result: 'soft' });
     el('feColorMatrix', {
@@ -241,7 +271,7 @@
 
     return {
       nodes: [svg, surface],
-      draw(f, water, blurGain) {
+      draw(f, water) {
         const { nx, ny, h } = f;
         const { w: vw, h: vh } = size;
         const key = `${vw}x${vh}`;
@@ -253,7 +283,7 @@
           filter.setAttribute('height', String(vh));
           smoothMap.setAttribute('stdDeviation', (h * 0.9).toFixed(1));
         }
-        const d = water.offset;
+        const { offset: d, lit } = water;
         const bx = Math.ceil(nx / 2), by = Math.ceil(ny / 2);
         const scale = 127 / DISPLACE_MAX;
         blocks.length = 0;
@@ -267,12 +297,12 @@
                 const ci = 2 * i + di;
                 if (ci >= nx) continue;
                 const c = (cj * nx + ci) * 3;
-                sx += d[c]; sy += d[c + 1]; sb += d[c + 2]; n++;
+                sx += d[c]; sy += d[c + 1]; sb += d[c + 2] * lit[cj * nx + ci]; n++;
               }
             }
             const r = Math.round(clamp(128 + sx / n * scale, 0, 255));
             const g = Math.round(clamp(128 + sy / n * scale, 0, 255));
-            const b = Math.round(clamp(sb / n * 255 * blurGain, 0, 255));
+            const b = Math.round(clamp(sb / n * 255, 0, 255));
             if (Math.abs(r - 128) < 3 && Math.abs(g - 128) < 3 && b < 8) continue;
             blocks.push([i, j, r, g, b, Math.abs(r - 128) + Math.abs(g - 128) + b * 0.25]);
           }
@@ -320,117 +350,6 @@
     };
   };
 
-  // --- Layer 1b: blur clipped to field contours (Safari, Firefox) ----------
-  const createContourBlur = () => {
-    const levels = [0.2, 0.5];
-    const surfaces = levels.map((_, k) => {
-      const node = document.createElement('div');
-      node.className = 'cursor-wake cursor-wake--soft';
-      node.setAttribute('aria-hidden', 'true');
-      node.hidden = true;
-      const blur = `blur(${(0.6 + k * 0.35).toFixed(2)}px)`;
-      node.style.webkitBackdropFilter = blur;
-      node.style.backdropFilter = blur;
-      return node;
-    });
-    let weights = null;
-    const MAX_VERTICES = 900;
-
-    // Marching squares on cell centres; segments are linked into loops and
-    // written with quadratic smoothing through edge midpoints.
-    const contour = (f, level) => {
-      const { nx, ny, h } = f;
-      const at = (i, j) => (i < 0 || j < 0 || i >= nx || j >= ny) ? 0 : weights[j * nx + i];
-      const edges = new Map();
-      const pt = (i, j, dir) => {
-        // dir 0: horizontal edge (i,j)-(i+1,j); 1: vertical edge (i,j)-(i,j+1)
-        const a = at(i, j), b = dir ? at(i, j + 1) : at(i + 1, j);
-        const t = clamp((level - a) / ((b - a) || 1e-6), 0, 1);
-        const x = (i + 0.5 + (dir ? 0 : t)) * h, y = (j + 0.5 + (dir ? t : 0)) * h;
-        return [x, y];
-      };
-      const segs = [];
-      for (let j = -1; j < ny; j++) {
-        for (let i = -1; i < nx; i++) {
-          const c = (at(i, j) > level ? 8 : 0) | (at(i + 1, j) > level ? 4 : 0) |
-            (at(i + 1, j + 1) > level ? 2 : 0) | (at(i, j + 1) > level ? 1 : 0);
-          if (c === 0 || c === 15) continue;
-          const top = `${i},${j},0`, right = `${i + 1},${j},1`, bottom = `${i},${j + 1},0`,
-            left = `${i},${j},1`;
-          const add = (a, b) => segs.push([a, b]);
-          switch (c) {
-            case 1: add(left, bottom); break;
-            case 2: add(bottom, right); break;
-            case 3: add(left, right); break;
-            case 4: add(right, top); break;
-            case 5: add(left, top); add(right, bottom); break;
-            case 6: add(bottom, top); break;
-            case 7: add(left, top); break;
-            case 8: add(top, left); break;
-            case 9: add(top, bottom); break;
-            case 10: add(top, right); add(bottom, left); break;
-            case 11: add(top, right); break;
-            case 12: add(right, left); break;
-            case 13: add(right, bottom); break;
-            case 14: add(bottom, left); break;
-          }
-        }
-      }
-      for (const s of segs) edges.set(s[0], s[1]);
-      const coords = key => {
-        const [i, j, dir] = key.split(',').map(Number);
-        return pt(i, j, dir);
-      };
-      let path = '';
-      let vertices = 0;
-      for (const start of [...edges.keys()]) {
-        if (!edges.has(start)) continue;
-        const loop = [];
-        let key = start;
-        while (edges.has(key) && loop.length < 4000) {
-          loop.push(coords(key));
-          const next = edges.get(key);
-          edges.delete(key);
-          key = next;
-        }
-        if (loop.length < 3) continue;
-        vertices += loop.length;
-        if (vertices > MAX_VERTICES) break;
-        const f2 = n => n.toFixed(1);
-        const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        let m = mid(loop[loop.length - 1], loop[0]);
-        path += `M${f2(m[0])} ${f2(m[1])}`;
-        for (let k = 0; k < loop.length; k++) {
-          const a = loop[k], b = loop[(k + 1) % loop.length];
-          m = mid(a, b);
-          path += `Q${f2(a[0])} ${f2(a[1])} ${f2(m[0])} ${f2(m[1])}`;
-        }
-        path += 'Z';
-      }
-      return path;
-    };
-
-    return {
-      nodes: surfaces,
-      draw(f, water, blurGain) {
-        const d = water.offset;
-        const cells = f.nx * f.ny;
-        if (!weights || weights.length !== cells) weights = new Float32Array(cells);
-        for (let c = 0; c < cells; c++) {
-          const m = Math.sqrt(d[c * 3] * d[c * 3] + d[c * 3 + 1] * d[c * 3 + 1]) / DISPLACE_MAX;
-          weights[c] = Math.max(m, d[c * 3 + 2] * 0.6) * blurGain;
-        }
-        levels.forEach((level, k) => {
-          const path = contour(f, level);
-          const node = surfaces[k];
-          node.hidden = !path;
-          if (path) node.style.clipPath = `path('${path}')`;
-        });
-      },
-      hide() { surfaces.forEach(node => { node.hidden = true; }); }
-    };
-  };
-
   // --- Layer 2: surface light (WebGL2) -------------------------------------
   const VERTEX = `#version 300 es
 in vec2 corner;
@@ -467,6 +386,11 @@ float spline(vec2 p) {
          g1.y * (g0.x * texture(field, vec2(h0.x, h1.y)).r + g1.x * texture(field, h1).r);
 }
 
+// Fully saturated hue, t in [0, 1).
+vec3 hue(float t) {
+  return clamp(abs(mod(t * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+}
+
 void main() {
   vec2 px = vec2(vPos.x, 1.0 - vPos.y) * view;
   vec2 p = px / extent * grid;
@@ -477,13 +401,23 @@ void main() {
   vec2 slope = vec2(hx, hy) / (2.0 * e * extent.x / grid.x);
   // Specular reflection of a small, high light: only where the slope is
   // close to the one that mirrors it into view. Flat water shows nothing.
-  vec2 d = slope - glint.xy;
-  float spark = exp(-dot(d, d) / (glint.z * glint.z));
+  float w2 = glint.z * glint.z;
   vec2 a = slope + glint.xy;
-  float shadow = exp(-dot(a, a) / (glint.z * glint.z));
-  float g = gain.x * spark;
-  float s = gain.y * shadow;
-  colour = vec4(vec3(g), g + s);
+  float s = gain.y * exp(-dot(a, a) / w2);
+  // Dispersion: seven wavelengths, each mirroring the light at its own
+  // slope, so a glint spreads into a smooth rainbow. Normalised so where
+  // every wavelength overlaps the glint is white.
+  vec3 sum = vec3(0.0), norm = vec3(0.0);
+  for (int i = 0; i < 7; i++) {
+    float t = float(i) / 6.0;
+    vec3 c = hue(t * 0.78);
+    vec2 d = slope - glint.xy * mix(0.55, 1.45, t);
+    sum += c * exp(-dot(d, d) / w2);
+    norm += c;
+  }
+  vec3 g = gain.x * sum / norm;
+  // Premultiplied: colour never exceeds alpha.
+  colour = vec4(g, max(g.r, max(g.g, g.b)) + s);
 }`;
 
   const createLight = () => {
@@ -549,7 +483,7 @@ void main() {
         const cells = nx * ny;
         if (!data || data.length !== cells) data = new Float32Array(cells);
         // Surface height in px, so half-float storage cannot overflow.
-        for (let c = 0; c < cells; c++) data[c] = water.height[c] * SURFACE_LIFT;
+        for (let c = 0; c < cells; c++) data[c] = water.height[c];
         gl.viewport(0, 0, cw, ch);
         gl.useProgram(program);
         gl.activeTexture(gl.TEXTURE0);
@@ -594,7 +528,7 @@ void main() {
 
   const ensureLayers = () => {
     if (layers) return layers;
-    const content = refracts ? createRefraction() : clips ? createContourBlur() : null;
+    const content = refracts ? createRefraction() : null;
     const light = createLight();
     layers = { content, light };
     for (const layer of [content, light]) {
@@ -637,15 +571,21 @@ void main() {
     field.translate(sx - scroll.x, sy - scroll.y);
     if (sx !== scroll.x || sy !== scroll.y) surface = null;
     scroll = { x: sx, y: sy };
+    clock += Math.max(0, dt);
+    if (pending.length) {
+      // A stroke that has started to fade is finished; new samples start another.
+      if (blurIdle > STROKE_GAP / 1000) stroke++;
+      strokeLast.set(stroke, clock);
+    }
     blurIdle = pending.length ? 0 : blurIdle + Math.max(0, dt);
-    const blurGain = Math.exp(-Math.max(0, blurIdle - STROKE_GAP / 1000) / BLUR_RELEASE);
     for (const s of pending) field.stir(s[0], s[1], s[2], s[3], s[4]);
-    pending.length = 0;
+    const strokes = pending.splice(0);
     const moving = field.step(dt);
     if (moving) {
       const { content, light } = ensureLayers();
       const water = shape(field, dt);
-      if (content) content.draw(field, water, blurGain);
+      latch(field, water, strokes, Math.max(0, dt));
+      if (content) content.draw(field, water);
       if (light) light.draw(field, water);
       raf = requestAnimationFrame(frame);
     } else {
@@ -710,7 +650,7 @@ void main() {
   };
 
   const sync = () => {
-    const next = !reducedMotion.matches && finePointer.matches && (backdrop || !!globalThis.WebGL2RenderingContext);
+    const next = !reducedMotion.matches && finePointer.matches && (refracts || !!globalThis.WebGL2RenderingContext);
     if (next === enabled) return;
     enabled = next;
     if (enabled) {

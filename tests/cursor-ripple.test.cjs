@@ -260,7 +260,11 @@ test('Chromium refracts the page through a bounded, finite displacement map', ()
   const surface = page.body.children.find(node => node.className === 'cursor-wake');
   assert.equal(surface.style.backdropFilter, 'url(#cursor-wake-refraction)');
   assert.equal(surface.hidden, false);
-  assert.ok(filter.all(node => node.tagName === 'feDisplacementMap').length === 1);
+  const maps = filter.all(node => node.tagName === 'feDisplacementMap');
+  assert.equal(maps.length, 3, 'one displacement per colour channel');
+  const scales = maps.map(node => Number(node.getAttribute('scale')));
+  assert.ok(scales[0] < scales[1] && scales[1] < scales[2], 'red bends least, blue most');
+  assert.ok(scales.every(v => Number.isFinite(v) && v > 0 && v <= 20), `scales ${scales}`);
 
   // A storm across the whole viewport still uses a capped number of blocks.
   for (let k = 0; k < 12; k++) page.sweep(k % 2 ? 1150 : 50, k % 2 ? 50 : 1150, 60 + k * 60, 30);
@@ -276,24 +280,20 @@ test('Chromium refracts the page through a bounded, finite displacement map', ()
   }
 });
 
-test('other browsers get blur clipped to contours of the same field, never url() filters', () => {
+// Page-y of every refraction block that is currently softening the page.
+const blurredYs = page => page.nodes().filter(node => node.tagName === 'feFlood' &&
+  node.getAttribute('result') !== 'still' && Number(node.getAttribute('x')) >= 0)
+  .filter(node => Number(node.getAttribute('flood-color').match(/\d+/g)[2]) >= 64)
+  .map(node => Number(node.getAttribute('y')) + Number(node.getAttribute('height')) / 2);
+
+test('other browsers get surface light only: no url() filters, no backdrop blur', () => {
   const page = setup({ chromium: false });
   page.sweep(100, 1100, 400);
   page.tick();
   assert.equal(page.nodes().some(node => node.tagName === 'filter'), false);
-  const soft = page.body.children.filter(node => node.className.includes('cursor-wake--soft'));
-  assert.equal(soft.length, 2);
-  const shown = soft.filter(node => !node.hidden);
-  assert.ok(shown.length >= 1);
-  for (const node of shown) {
-    assert.match(node.style.backdropFilter, /^blur\(/);
-    const clip = node.style.clipPath;
-    assert.match(clip, /^path\('M/);
-    const numbers = clip.match(/-?\d+(\.\d+)?/g).map(Number);
-    assert.ok(numbers.every(Number.isFinite));
-    assert.ok((clip.match(/Q/g) || []).length <= 1000, 'contour work is bounded');
-    assert.equal(clip.includes('NaN'), false);
-  }
+  assert.equal(page.nodes().some(node => /cursor-wake(?!-light)/.test(node.className)), false, 'no page layer');
+  assert.equal(page.nodes().some(node => node.style.backdropFilter || node.style.clipPath), false);
+  assert.ok(page.visible().some(node => node.tagName === 'canvas'), 'surface light runs');
 });
 
 test('blur clears within a second of stopping while refraction and eddies continue', () => {
@@ -315,18 +315,12 @@ test('blur clears within a second of stopping while refraction and eddies contin
   assert.ok(peakBlur() > 200, 'a new stroke can disturb the page again');
 });
 
-test('fallback blur also clears within a second without cutting off the light layer', () => {
-  const page = setup({ chromium: false });
+test('other browsers without WebGL2 do not listen, since neither layer can draw', () => {
+  const page = setup({ chromium: false, webgl: false });
+  assert.equal(page.context.has('pointermove'), false);
   page.sweep(100, 1100, 400);
-  page.tick();
-  const soft = page.body.children.filter(node => node.className.includes('cursor-wake--soft'));
-  assert.ok(soft.some(node => !node.hidden));
-  for (let k = 0; k < 60; k++) page.tick(1000 / 60);
-  assert.ok(soft.every(node => node.hidden), 'fallback blur has cleared');
-  assert.ok(page.visible().some(node => node.tagName === 'canvas'), 'eddies keep their light');
-  page.sweep(1050, 200, 350);
-  page.tick();
-  assert.ok(soft.some(node => !node.hidden), 'a new stroke restores local blur');
+  assert.equal(page.frames.size, 0);
+  assert.equal(page.nodes().length, 0);
 });
 
 test('slow continuous movement does not repeatedly release the blur between pointer samples', () => {
@@ -453,4 +447,40 @@ test('long frame gaps and stalled pointers do not inject runaway motion', () => 
     assert.ok(rgb.every(Number.isFinite));
   }
   assert.ok(page.settle() < 600);
+});
+
+test('a new stroke softens only the water it stirs, not an earlier faded wake', () => {
+  // Same second stroke with and without an earlier wake below it: the old
+  // water must not add to what the new stroke softens.
+  const run = withOldWake => {
+    const page = setup();
+    if (withOldWake) {
+      page.sweep(100, 1100, 600);
+      for (let k = 0; k < 40; k++) page.tick(1000 / 60);
+      assert.ok(blurredYs(page).length === 0, 'the first wake has stopped softening the page');
+    }
+    // The cursor leaves and comes back far from the old wake.
+    page.document.documentElement.dispatch('pointerleave');
+    for (let k = 0; k < 10; k++) page.tick(1000 / 60);
+    page.sweep(100, 400, 120, 20);
+    page.tick();
+    return blurredYs(page);
+  };
+  const alone = run(false), after = run(true);
+  assert.ok(after.length > 0, 'the new stroke softens the page');
+  const below = ys => ys.filter(y => y > 300).length;
+  assert.ok(below(after) <= below(alone),
+    `old wake relit: ${below(after)} blocks below y=300 vs ${below(alone)} for the stroke alone`);
+});
+
+test('an older wake keeps fading on its own clock while a new stroke continues elsewhere', () => {
+  const page = setup();
+  page.sweep(100, 1100, 600);
+  for (let k = 0; k < 12; k++) page.tick(1000 / 60); // part-way through the fade
+  assert.ok(Math.max(...blurredYs(page)) > 450, 'the first wake is still partly visible');
+  // Keep stirring near the top: the old wake must not freeze at its level.
+  for (let k = 0; k < 24; k++) { page.move(100 + (k % 30) * 12, 120); page.tick(1000 / 60); }
+  const ys = blurredYs(page);
+  assert.ok(ys.length > 0, 'the new stroke softens the page');
+  assert.ok(Math.max(...ys) < 400, `old wake still softened (lowest y ${Math.max(...ys).toFixed(0)})`);
 });
