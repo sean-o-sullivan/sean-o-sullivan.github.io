@@ -369,13 +369,18 @@
         entry.media.matches('.project-lead-media') ||
         entry.media.querySelector('.project-lead-media')
       ));
+      // Media marked data-mobile-lead joins the lead at the top, in page order,
+      // so a page can open on the same pair it opens on at desktop width.
+      const leadEntries = entries.filter((entry) => (
+        entry === leadEntry || entry.media.matches('[data-mobile-lead]')
+      ));
 
-      if (leadEntry) {
+      if (leadEntries.length) {
         const leadSlot = createSlot(header, true);
-        leadEntry.nodes.forEach((node) => leadSlot.append(node));
+        leadEntries.forEach((entry) => entry.nodes.forEach((node) => leadSlot.append(node)));
       }
 
-      const remainingEntries = entries.filter((entry) => entry !== leadEntry);
+      const remainingEntries = entries.filter((entry) => !leadEntries.includes(entry));
       const targetSlots = new Map();
 
       remainingEntries.forEach((entry, index) => {
