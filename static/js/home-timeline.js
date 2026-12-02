@@ -9,8 +9,8 @@
 //     never takes less than PX_PER_MONTH, and grows only where entries need
 //     the room; Other follows the axis where the gallery leaves it room;
 //   - draws each start as an arm off the column's line, joining it again at
-//     the entry's dot; a start known only to a window fades in across it, a
-//     quiet stretch is dashed; the first time an arm comes into view a dot
+//     the entry's dot; a start known only to a window forks out at the
+//     window's middle month, the one its "~" names; a quiet stretch is dashed; the first time an arm comes into view a dot
 //     runs up it and lands;
 //   - while the page is scrolled, sends dots along the arms in view, so the
 //     work has a pulse that answers the reader and goes still when they stop;
@@ -26,7 +26,6 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
   const PX_PER_MONTH = 30;  // least height a month takes on the axis
-  const BEND = 12;          // least height left for the fade of a rough start, px
   const LANE_IN = 10;       // first lane, from the line's centre (clears the dot)
   const LANE_PITCH = 7;     // most room between two lanes, px
   const LANE_OUT = 6;       // least room between the last lane and the pictures, px
@@ -311,14 +310,12 @@
         if (!it.x.start) continue;
         const [early, late] = it.x.start;
         if (early >= it.x.m) continue;   // began and shipped in the same month: the dot says it all
+        // Where it began: the start, or for a rough start the month its "~" tag names.
+        const began = early === late ? early : around(it.x.start);
         // Where the axis squeezes months together, an arm still gets room for its two bends.
-        const yLow = Math.max(yAt(early), it.y + MIN_ARM);
-        const yHigh = Math.min(Math.max(yAt(late), it.y + BEND), yLow);
-        const fuzzy = early !== late;
-        // Where it began: the start, or for a window the month its tag names.
-        const yFork = fuzzy ? Math.min(yLow, Math.max(yHigh, yAt(around(it.x.start)))) : yLow;
+        const yLow = Math.max(yAt(began), it.y + MIN_ARM);
         const quiet = it.x.quiet.map(([a, b]) => [yAt(a), yAt(b)]);
-        list.push({ it, yClose: it.y, yLow, yHigh, yFork, fuzzy, quiet, len: yLow - it.y });
+        list.push({ it, yClose: it.y, yLow, quiet, len: yLow - it.y });
       }
 
       // Lanes: oldest start first, each into the first lane that is free by then.
@@ -326,8 +323,7 @@
       const laneTop = [];
       const laneArms = [];
       for (const arm of list) {
-        const gap = arm.fuzzy ? 6 : 22;
-        let k = laneTop.findIndex((top) => arm.yLow <= top - gap);
+        let k = laneTop.findIndex((top) => arm.yLow <= top - 22);
         if (k === -1) {
           k = laneTop.length;
           laneTop.push(0);
@@ -405,15 +401,12 @@
       for (const arm of list) {
         const id = armId += 1;
         const x = xL + LANE_IN + place.get(arm.lane) * pitch;
-        const { yClose, yLow, yHigh } = arm;
+        const { yClose, yLow } = arm;
         // An elbow: straight out of the dot, a rounded corner, down the lane;
-        // at the start the same, back into the line at the exact month. A
-        // rough start has no corner there: the lane fades in instead.
+        // at the start the same, forking out of the line at the month it began.
         const b = Math.min(8, x - xL - 2, arm.len / 2 - 1);
-        const merge = `L ${x} ${yClose + b} A ${b} ${b} 0 0 0 ${x - b} ${yClose} L ${xL} ${yClose}`;
-        const route = arm.fuzzy
-          ? `M ${x} ${yLow} ${merge}`
-          : `M ${xL} ${yLow} L ${x - b} ${yLow} A ${b} ${b} 0 0 0 ${x} ${yLow - b} ${merge}`;
+        const route = `M ${xL} ${yLow} L ${x - b} ${yLow} A ${b} ${b} 0 0 0 ${x} ${yLow - b} `
+          + `L ${x} ${yClose + b} A ${b} ${b} 0 0 0 ${x - b} ${yClose} L ${xL} ${yClose}`;
 
         const g = svgEl('g', { class: 'arm' });
         const clip = svgEl('clipPath', { id: `arm-clip-${id}` });
@@ -421,14 +414,7 @@
         clip.append(shown);
         g.append(clip);
         const drawn = svgEl('g', { 'clip-path': `url(#arm-clip-${id})` });
-        let stroke = 'currentColor';
-        if (arm.fuzzy) {
-          const grad = svgEl('linearGradient', { id: `arm-grad-${id}`, gradientUnits: 'userSpaceOnUse', x1: 0, y1: yLow, x2: 0, y2: yHigh });
-          grad.append(svgEl('stop', { offset: 0, 'stop-color': 'currentColor', 'stop-opacity': 0 }),
-            svgEl('stop', { offset: 1, 'stop-color': 'currentColor' }));
-          g.append(grad);
-          stroke = `url(#arm-grad-${id})`;
-        }
+        const stroke = 'currentColor';
         // Quiet stretches: the lane is dashed there.
         const quiet = arm.quiet
           .map(([lo, hi]) => [Math.min(lo, yLow - b), Math.max(hi, yClose + b)])
@@ -448,7 +434,7 @@
           drawn.prepend(svgEl('path', { class: 'arm-path', d: route, stroke }));
         }
         // Where it began, shown while the arm is lit.
-        const fork = svgEl('circle', { class: 'arm-fork', cx: arm.fuzzy ? x : xL, cy: arm.yFork, r: 3 });
+        const fork = svgEl('circle', { class: 'arm-fork', cx: xL, cy: yLow, r: 3 });
         const runner = svgEl('circle', { class: 'arm-runner', r: 3.5, cx: xL, cy: yLow, opacity: 0 });
         const track = svgEl('path', { d: route, fill: 'none', stroke: 'none' });
         g.append(drawn, fork, track, runner);
@@ -465,7 +451,7 @@
         const target = arm.it.media || dots.get(arm.it.el);
         const record = {
           key: arm.it.x.key, name: arm.it.x.name, began: startText(arm.it.x.start),
-          host, x, xL, yLow, yHigh, yClose, fuzzy: arm.fuzzy, forkY: arm.yFork,
+          host, x, xL, yLow, yClose, forkY: yLow,
           g, track, runner, reveal, visible: false, running: false, answerAt: 0,
           rate: 0.25 + 0.5 * hash01(arm.it.x.key),   // dots a second at full stir: each arm its own
           // The entry's dot swells as a dot lands in it; a pulse's landing only nods.
@@ -521,8 +507,8 @@
         const pt = r.track.getPointAtLength(ease(t) * len);
         r.runner.setAttribute('cx', pt.x);
         r.runner.setAttribute('cy', pt.y);
-        // Through a rough start the dot fades in with the arm; at the end it sinks into the entry's dot.
-        const fadeIn = r.fuzzy ? Math.min(1, Math.max(0, (r.yLow - pt.y) / Math.max(1, r.yLow - r.yHigh))) : Math.min(1, t * 8);
+        // The dot fades in as it leaves the line; at the end it sinks into the entry's dot.
+        const fadeIn = Math.min(1, t * 8);
         r.runner.setAttribute('opacity', String(fadeIn * (t > 0.94 ? (1 - t) / 0.06 : 1)));
         r.reveal(pt.y);
         if (t < 1) {
