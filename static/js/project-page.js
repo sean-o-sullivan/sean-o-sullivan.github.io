@@ -365,15 +365,15 @@
       source.classList.add('mobile-story-source--emptied');
       source.setAttribute('aria-hidden', 'true');
 
+      // On a phone the page opens on one piece of media under the title: what
+      // is marked data-mobile-lead (both theme versions of it), or else the
+      // first lead media. Everything else is spread through the text.
+      const marked = entries.filter((entry) => entry.media.matches('[data-mobile-lead]'));
       const leadEntry = entries.find((entry) => (
         entry.media.matches('.project-lead-media') ||
         entry.media.querySelector('.project-lead-media')
       ));
-      // Media marked data-mobile-lead joins the lead at the top, in page order,
-      // so a page can open on the same pair it opens on at desktop width.
-      const leadEntries = entries.filter((entry) => (
-        entry === leadEntry || entry.media.matches('[data-mobile-lead]')
-      ));
+      const leadEntries = marked.length ? marked : leadEntry ? [leadEntry] : [];
 
       if (leadEntries.length) {
         const leadSlot = createSlot(header, true);
