@@ -7,3 +7,7 @@ _site/
 
 # Local media-selection notes (not for publication)
 tooling/*/MEDIA_*.md
+
+# Model working notes and outputs (not for publication)
+claude-working/
+projects/watr/Claude outputs/
