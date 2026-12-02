@@ -28,6 +28,8 @@
   const PX_PER_MONTH = 30;  // least height a month takes on the axis
   const BEND = 12;          // least height left for the fade of a rough start, px
   const LANE_IN = 10;       // first lane, from the line's centre (clears the dot)
+  const LANE_PITCH = 7;     // most room between two lanes, px
+  const LANE_OUT = 6;       // least room between the last lane and the pictures, px
   const MIN_ARM = 30;       // shortest arm drawn, px
   // Stacked (phones), a start older than a column's oldest entry hangs below
   // it. The first months take about 9 px each, and the rest squash, so a
@@ -338,8 +340,8 @@
       // The lane with the longest arm goes outermost, so short arms nest inside long ones.
       const order = laneArms.map((as, k) => [k, Math.max(...as.map((a) => a.len))]).sort((p, q) => p[1] - q[1]);
       const place = new Map(order.map(([k], i) => [k, i]));
-      const room = Math.max(0, picLeft - 9 - (xL + LANE_IN));
-      const pitch = laneArms.length > 1 ? Math.min(5, room / (laneArms.length - 1)) : 0;
+      const room = Math.max(0, picLeft - LANE_OUT - (xL + LANE_IN));
+      const pitch = laneArms.length > 1 ? Math.min(LANE_PITCH, room / (laneArms.length - 1)) : 0;
 
       const lowest = Math.max(items[items.length - 1].bottom, ...list.map((a) => a.yLow + 30));
       const size = (svg) => {

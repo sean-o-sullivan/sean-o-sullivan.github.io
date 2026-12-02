@@ -454,7 +454,7 @@
 
 .home-page .project-entry {
   display: grid;
-  grid-template-columns: 42px 182px minmax(0, 1fr);
+  grid-template-columns: 42px 191px minmax(0, 1fr);
   align-items: start;
   margin: 0;
   min-height: 176px;
@@ -474,12 +474,13 @@
   white-space: nowrap;
 }
 
-/* The padding leaves room between the line and the picture for the arms. */
+/* The padding leaves room between the line and the picture for the arms:
+ * four lanes about 7px apart (6px on phones), so each can be followed. */
 .project-media {
   position: relative;
   align-self: stretch;
   min-height: 176px;
-  padding: 7px 0 22px 28px;
+  padding: 7px 0 22px 37px;
   border-left: 2px solid var(--theme-line);
 }
 
@@ -606,13 +607,14 @@
 }
 
 /* Other's entries keep a date column too. Other has no line of its own:
- * home-timeline.js draws one, with its dots, in the room the padding leaves. */
+ * home-timeline.js draws one, with its dots, in the room the padding leaves.
+ * The padding puts its pictures as far from its line as the other columns'. */
 .home-page .project-entry.other-work-entry {
-  grid-template-columns: 42px 180px minmax(0, 1fr);
+  grid-template-columns: 42px 189px minmax(0, 1fr);
 }
 
 .other-work-entry .project-media {
-  padding-left: 30px;
+  padding-left: 39px;
   border-left: 0;
 }
 
@@ -644,7 +646,7 @@
 .other-software-entry .other-work-link {
   min-width: 0;
   margin: 0;
-  padding-left: 30px;
+  padding-left: 39px;
 }
 
 /* The timeline (home-timeline.js). Each project's span is an arm off its
@@ -808,7 +810,7 @@
  * the names; the pictures grow less. */
 @media (min-width: 1200px) and (max-width: 1359px) {
   .home-page .project-entry {
-    grid-template-columns: 42px 160px minmax(0, 1fr);
+    grid-template-columns: 42px 169px minmax(0, 1fr);
     min-height: 154px;
   }
 
@@ -823,7 +825,7 @@
   }
 
   .home-page .project-entry.other-work-entry {
-    grid-template-columns: 42px 158px minmax(0, 1fr);
+    grid-template-columns: 42px 167px minmax(0, 1fr);
   }
 }
 
@@ -847,7 +849,7 @@
   }
 
   .home-page .project-entry {
-    grid-template-columns: 42px 118px minmax(0, 1fr);
+    grid-template-columns: 42px 127px minmax(0, 1fr);
     min-height: 118px;
   }
 
@@ -858,7 +860,7 @@
 
   .project-media {
     min-height: 118px;
-    padding: 7px 0 18px 24px;
+    padding: 7px 0 18px 33px;
   }
 
   .project-media img {
@@ -872,7 +874,12 @@
   }
 
   .home-page .project-entry.other-work-entry {
-    grid-template-columns: 42px 120px minmax(0, 1fr);
+    grid-template-columns: 42px 125px minmax(0, 1fr);
+  }
+
+  .other-work-entry .project-media,
+  .other-software-entry .other-work-link {
+    padding-left: 35px;
   }
 
   .project-entry > p {
@@ -922,7 +929,7 @@
   }
 
   .home-page .project-entry {
-    grid-template-columns: 36px 124px minmax(0, 1fr);
+    grid-template-columns: 36px 133px minmax(0, 1fr);
     min-height: 122px;
   }
 
@@ -933,7 +940,7 @@
 
   .project-media {
     min-height: 122px;
-    padding: 7px 0 18px 24px;
+    padding: 7px 0 18px 33px;
   }
 
   .project-media img,
@@ -947,7 +954,12 @@
   }
 
   .home-page .project-entry.other-work-entry {
-    grid-template-columns: 36px 126px minmax(0, 1fr);
+    grid-template-columns: 36px 131px minmax(0, 1fr);
+  }
+
+  .other-work-entry .project-media,
+  .other-software-entry .other-work-link {
+    padding-left: 35px;
   }
 }
 
