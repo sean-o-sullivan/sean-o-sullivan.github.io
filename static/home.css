@@ -832,7 +832,7 @@
    * and balanced lines keep them from leaving a word or two on a last line. */
   .portfolio-intro-personal,
   .portfolio-intro {
-    max-width: 30ch;
+    max-width: 36ch;
     margin-left: auto;
     margin-right: auto;
     text-wrap: balance;
