@@ -401,6 +401,7 @@
 .projects-section h2 {
   margin: 0 0 16px;
   font: inherit;
+  font-size: 18px;
   font-weight: 700;
   color: var(--theme-text);
 }
@@ -441,10 +442,11 @@
 
 .column-heading {
   margin-bottom: 24px !important;
-  font-weight: 400 !important;
 }
 
 .project-list {
+  position: relative;
+  z-index: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -452,26 +454,32 @@
 
 .home-page .project-entry {
   display: grid;
-  grid-template-columns: 42px 132px minmax(0, 1fr);
+  grid-template-columns: 42px 182px minmax(0, 1fr);
   align-items: start;
   margin: 0;
-  min-height: 136px;
+  min-height: 176px;
 }
 
-.project-entry time,
-.project-entry > span:first-child {
+/* The whole entry opens its writeup (home-timeline.js). */
+.project-entry:has(> p a) {
+  cursor: pointer;
+}
+
+.project-entry time {
   padding: 1px 8px 0 0;
   color: var(--theme-faint);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   text-align: left;
   white-space: nowrap;
 }
 
+/* The padding leaves room between the line and the picture for the arms. */
 .project-media {
   position: relative;
   align-self: stretch;
-  min-height: 136px;
-  padding: 7px 0 22px 18px;
+  min-height: 176px;
+  padding: 7px 0 22px 28px;
   border-left: 2px solid var(--theme-line);
 }
 
@@ -499,8 +507,8 @@
 
 .project-media img {
   display: block;
-  width: 110px;
-  height: 110px;
+  width: 150px;
+  height: 150px;
   object-fit: contain;
   border-radius: 10px;
   clip-path: inset(0 round 10px);
@@ -516,27 +524,53 @@
 
 .project-placeholder {
   display: block;
-  width: 110px;
-  height: 110px;
+  width: 150px;
+  height: 150px;
   border-radius: 10px;
   background: var(--theme-surface-soft);
 }
 
+/* A word longer than its column (ClimateActionHow.com) breaks rather than
+ * running into the next. Lines are balanced, so a narrow column doesn't leave
+ * one word on the last line or split a word at its hyphen. */
 .project-entry > p {
   min-width: 0;
   margin: 0;
   padding: 0 0 28px 20px;
+  overflow-wrap: break-word;
+  text-wrap: balance;
 }
 
-.project-entry > p a {
+/* Names in the text colour, underlined on hover or focus (or, for an entry,
+ * while the pointer is anywhere on it). The space between a name and its
+ * description lets the line break there; the margin makes up the rest of the
+ * gap, so a description that wraps starts flush. */
+.home-page .project-entry > p a,
+.home-page .other-work-link a {
+  margin-right: 0.27em;
+  color: var(--theme-text);
+  font-size: 16.5px;
   font-weight: 700;
+  text-decoration: none;
 }
 
-.project-entry > p span {
-  margin-left: 0.55em;
+.home-page .project-entry > p a:hover,
+.home-page .project-entry > p a:focus-visible,
+.home-page .project-entry:hover > p a,
+.home-page .other-work-link a:hover,
+.home-page .other-work-link a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.14em;
+}
+
+.project-entry > p span,
+.other-work-link span {
+  color: var(--theme-muted);
 }
 
 .other-work {
+  position: relative;
+  z-index: 0;
   margin-top: 0;
   padding-top: 0;
 }
@@ -571,16 +605,14 @@
   clip-path: inset(0 round 12px);
 }
 
+/* Other's entries keep a date column too. Other has no line of its own:
+ * home-timeline.js draws one, with its dots, in the room the padding leaves. */
 .home-page .project-entry.other-work-entry {
-  grid-template-columns: 110px minmax(0, 1fr);
-}
-
-.other-work-entry > span:first-child {
-  display: none;
+  grid-template-columns: 42px 180px minmax(0, 1fr);
 }
 
 .other-work-entry .project-media {
-  padding-left: 0;
+  padding-left: 30px;
   border-left: 0;
 }
 
@@ -591,10 +623,7 @@
 
 .other-work-link {
   margin: 8px 0 0;
-}
-
-.other-work-link span {
-  margin-left: 0.55em;
+  text-wrap: balance;
 }
 
 .other-software-entry {
@@ -608,16 +637,194 @@
   padding-top: 1px;
   color: var(--theme-faint);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .other-software-entry .other-work-link {
   min-width: 0;
   margin: 0;
+  padding-left: 30px;
 }
 
-.other-software-entry .other-work-link a {
-  font-weight: 700;
+/* The timeline (home-timeline.js). Each project's span is an arm off its
+ * column's line, from the month it began to the month it shipped. */
+.arms {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  overflow: visible;
+  color: var(--theme-line);
+  pointer-events: none;
+}
+
+.arm-path,
+.arm-quiet {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.arm.is-hot {
+  color: var(--theme-faint);
+}
+
+.arm-runner {
+  fill: var(--theme-faint);
+}
+
+.arm-mark {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Where an arm began, marked while it is lit. */
+.arm-fork {
+  fill: var(--theme-faint);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.arm.is-hot .arm-fork {
+  opacity: 1;
+}
+
+/* The arms' invisible copies, above the entries, to hover and click. */
+.arm-hits {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.arm-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 7;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+/* Where an arm began, named beside it, or at the window's edge when it is off screen. */
+.arm-tag {
+  position: fixed;
+  z-index: 450;
+  padding: 3px 9px;
+  border: 1px solid var(--theme-line);
+  border-radius: 999px;
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font: 12px/1.3 Helvetica, Arial, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+
+.arm-tag[hidden] {
+  display: none;
+}
+
+.arm-tag.is-leaving {
+  opacity: 0;
+}
+
+.arm-tag.is-pinned {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The pulse: while the page is scrolled, a dot with a short tail runs an arm and lands. */
+.pulse-trail {
+  fill: none;
+  stroke: var(--theme-faint);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.pulse-dot {
+  fill: var(--theme-faint);
+}
+
+/* Other's dots, the size of the timelines' own. */
+.arm-dot {
+  fill: var(--theme-line);
+  stroke: var(--theme-bg);
+  stroke-width: 2;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The last entry's line doesn't fade out when an arm starts further down. */
+.project-media.arm-continues::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .project-media.arm-landed::before {
+    animation: arm-land 460ms ease-out;
+  }
+
+  .project-media.arm-ping::before {
+    animation: arm-ping 420ms ease-out;
+  }
+
+  .arm-dot.arm-landed {
+    animation: arm-land-dot 460ms ease-out;
+  }
+
+  .arm-dot.arm-ping {
+    animation: arm-ping 420ms ease-out;
+  }
+}
+
+@keyframes arm-land {
+  35% { transform: scale(1.28); background: var(--theme-faint); }
+}
+
+@keyframes arm-ping {
+  40% { transform: scale(1.14); }
+}
+
+@keyframes arm-land-dot {
+  35% { transform: scale(1.28); fill: var(--theme-faint); }
+}
+
+/* When each began, read out after its date. */
+.timeline-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Below 1360px wide the three columns are too narrow for 150px pictures and
+ * the names; the pictures grow less. */
+@media (min-width: 1200px) and (max-width: 1359px) {
+  .home-page .project-entry {
+    grid-template-columns: 42px 160px minmax(0, 1fr);
+    min-height: 154px;
+  }
+
+  .project-media {
+    min-height: 154px;
+  }
+
+  .project-media img,
+  .project-placeholder {
+    width: 128px;
+    height: 128px;
+  }
+
+  .home-page .project-entry.other-work-entry {
+    grid-template-columns: 42px 158px minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 680px) {
@@ -630,38 +837,42 @@
   }
 
   .home-page .project-entry {
-    grid-template-columns: 42px 82px minmax(0, 1fr);
-    min-height: 94px;
+    grid-template-columns: 42px 118px minmax(0, 1fr);
+    min-height: 118px;
   }
 
-  .project-entry time,
-  .project-entry > span:first-child {
+  .project-entry time {
     padding-right: 7px;
     font-size: 12px;
   }
 
   .project-media {
-    min-height: 94px;
-    padding: 7px 0 18px 12px;
+    min-height: 118px;
+    padding: 7px 0 18px 24px;
   }
 
   .project-media img {
-    width: 66px;
-    height: 66px;
+    width: 90px;
+    height: 90px;
   }
 
   .project-placeholder {
-    width: 66px;
-    height: 66px;
+    width: 90px;
+    height: 90px;
   }
 
   .home-page .project-entry.other-work-entry {
-    grid-template-columns: 66px minmax(0, 1fr);
+    grid-template-columns: 42px 120px minmax(0, 1fr);
   }
 
   .project-entry > p {
     padding: 0 0 24px 14px;
     line-height: 1.45;
+  }
+
+  .home-page .project-entry > p a,
+  .home-page .other-work-link a {
+    font-size: 16px;
   }
 
   .project-entry > p span {
@@ -701,25 +912,24 @@
   }
 
   .home-page .project-entry {
-    grid-template-columns: 36px 102px minmax(0, 1fr);
-    min-height: 110px;
+    grid-template-columns: 36px 124px minmax(0, 1fr);
+    min-height: 122px;
   }
 
-  .project-entry time,
-  .project-entry > span:first-child {
+  .project-entry time {
     padding-right: 6px;
     font-size: 12px;
   }
 
   .project-media {
-    min-height: 110px;
-    padding: 7px 0 18px 14px;
+    min-height: 122px;
+    padding: 7px 0 18px 24px;
   }
 
   .project-media img,
   .project-placeholder {
-    width: 84px;
-    height: 84px;
+    width: 96px;
+    height: 96px;
   }
 
   .project-entry > p {
@@ -727,7 +937,7 @@
   }
 
   .home-page .project-entry.other-work-entry {
-    grid-template-columns: 84px minmax(0, 1fr);
+    grid-template-columns: 36px 126px minmax(0, 1fr);
   }
 }
 
@@ -765,28 +975,6 @@
 @media (max-width: 360px) {
   .other-software-entry {
     grid-template-columns: 40px minmax(0, 1fr);
-  }
-
-  .home-page .project-entry {
-    grid-template-columns: 40px 70px minmax(0, 1fr);
-  }
-
-  .project-media {
-    padding-left: 10px;
-  }
-
-  .project-media img {
-    width: 56px;
-    height: 56px;
-  }
-
-  .project-placeholder {
-    width: 56px;
-    height: 56px;
-  }
-
-  .home-page .project-entry.other-work-entry {
-    grid-template-columns: 56px minmax(0, 1fr);
   }
 
   .project-entry > p {
