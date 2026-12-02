@@ -12,7 +12,7 @@
 }
 
 .printer-page .printer-upgrades section + section {
-  margin-top: 24px;
+  margin-top: calc(var(--type-body) * 2.5);
 }
 
 .printer-page .printer-upgrades h4,

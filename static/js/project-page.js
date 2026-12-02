@@ -610,3 +610,25 @@
     initialiseOgmaThemeMedia();
   }
 })();
+
+// A paragraph holding nothing but a bold word or two is a section label, or in
+// the picture column the label over a group of pictures. Screen readers hear
+// it as a heading; in the text it takes the section-label size.
+(() => {
+  const initialiseLabels = () => {
+    document.querySelectorAll('.text-column main p, .image-column > p').forEach(paragraph => {
+      const bold = paragraph.querySelector(':scope > b, :scope > strong');
+      const text = paragraph.textContent.trim();
+      if (!bold || paragraph.children.length !== 1 || text !== bold.textContent.trim() || text.length >= 60) return;
+      if (!paragraph.closest('.image-column')) paragraph.classList.add('type-label');
+      paragraph.setAttribute('role', 'heading');
+      paragraph.setAttribute('aria-level', '4');
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialiseLabels, { once: true });
+  } else {
+    initialiseLabels();
+  }
+})();

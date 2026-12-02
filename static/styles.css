@@ -225,6 +225,20 @@ nav {
     position: relative;
 }
 
+/* Home reads like the homepage's names: bold, in the text colour, underlined
+ * only on hover or focus. */
+#nav-home {
+    color: var(--theme-text);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+#nav-home:hover,
+#nav-home:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 0.14em;
+}
+
 .nav-theme-toggle {
     display: grid;
     width: 24px;
