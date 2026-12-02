@@ -743,18 +743,29 @@
   }
 
   let pending = 0;
+  // Clearing the arms briefly shortens the page, and the browser clamps the
+  // scroll position to the shorter page; put it back once they're redrawn.
   const layout = () => {
+    const y = scrollY;
     clearArms();
     clearAxis();
     const axis = sideBySide();
     if (axis) layAxis();
     layArms(axis);
+    if (scrollY !== y) scrollTo(0, y);
   };
   const relayout = () => {
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(layout);
   };
-  addEventListener('resize', relayout);
+  // Phones resize the viewport's height as their toolbars show and hide while
+  // scrolling. Nothing here depends on the height, so only a new width redraws.
+  let width = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === width) return;
+    width = innerWidth;
+    relayout();
+  });
   const loaded = new Promise((done) => {
     if (document.readyState === 'complete') done();
     else addEventListener('load', done, { once: true });
