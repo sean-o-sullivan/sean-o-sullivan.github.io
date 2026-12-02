@@ -454,7 +454,7 @@
 
 .home-page .project-entry {
   display: grid;
-  grid-template-columns: 42px 191px minmax(0, 1fr);
+  grid-template-columns: 42px calc(191px + var(--lane-room)) minmax(0, 1fr);
   align-items: start;
   margin: 0;
   min-height: 176px;
@@ -474,13 +474,23 @@
   white-space: nowrap;
 }
 
-/* The padding leaves room between the line and the picture for the arms:
- * four lanes about 7px apart (6px on phones), so each can be followed. */
+/* The padding leaves room between the line and the picture for the arms,
+ * lanes 7px apart, so each can be followed. Projects runs four lanes to
+ * Tooling's three, so it gets one lane more room: the last lane then sits as
+ * far from the pictures in both columns. */
+.home-page {
+  --lane-room: 0px;
+}
+
+.home-page .project-column {
+  --lane-room: 7px;
+}
+
 .project-media {
   position: relative;
   align-self: stretch;
   min-height: 176px;
-  padding: 7px 0 22px 37px;
+  padding: 7px 0 22px calc(37px + var(--lane-room));
   border-left: 2px solid var(--theme-line);
 }
 
@@ -810,7 +820,7 @@
  * the names; the pictures grow less. */
 @media (min-width: 1200px) and (max-width: 1359px) {
   .home-page .project-entry {
-    grid-template-columns: 42px 169px minmax(0, 1fr);
+    grid-template-columns: 42px calc(169px + var(--lane-room)) minmax(0, 1fr);
     min-height: 154px;
   }
 
@@ -849,7 +859,7 @@
   }
 
   .home-page .project-entry {
-    grid-template-columns: 42px 127px minmax(0, 1fr);
+    grid-template-columns: 42px calc(127px + var(--lane-room)) minmax(0, 1fr);
     min-height: 118px;
   }
 
@@ -860,7 +870,7 @@
 
   .project-media {
     min-height: 118px;
-    padding: 7px 0 18px 33px;
+    padding: 7px 0 18px calc(33px + var(--lane-room));
   }
 
   .project-media img {
@@ -929,7 +939,7 @@
   }
 
   .home-page .project-entry {
-    grid-template-columns: 36px 133px minmax(0, 1fr);
+    grid-template-columns: 36px calc(133px + var(--lane-room)) minmax(0, 1fr);
     min-height: 122px;
   }
 
@@ -940,7 +950,7 @@
 
   .project-media {
     min-height: 122px;
-    padding: 7px 0 18px 33px;
+    padding: 7px 0 18px calc(33px + var(--lane-room));
   }
 
   .project-media img,
