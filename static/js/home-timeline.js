@@ -29,6 +29,13 @@
   const BEND = 12;          // least height left for the fade of a rough start, px
   const LANE_IN = 10;       // first lane, from the line's centre (clears the dot)
   const MIN_ARM = 30;       // shortest arm drawn, px
+  // Stacked (phones), a start older than a column's oldest entry hangs below
+  // it. The first months take about 9 px each, and the rest squash, so a
+  // start years back (Sparky's, 2019) ends within TAIL px instead of running
+  // on down the page.
+  const TAIL = 160;         // px, never reached
+  const TAIL_MONTHS = 18;   // months to cover about two thirds of it
+  const tail = (months) => TAIL * (1 - Math.exp(-months / TAIL_MONTHS));
 
   // ------------------------------------------------- one target per entry
   document.addEventListener('click', (event) => {
@@ -289,7 +296,7 @@
       const yAt = (m) => {
         if (axis && axisTops) return axisAt(m) - (box.top + scrollY) + col.dotMid;
         if (byMonth.has(m)) return byMonth.get(m).bot;
-        if (m < oldest) return byMonth.get(oldest).bot + (oldest - m) * 12;
+        if (m < oldest) return byMonth.get(oldest).bot + tail(oldest - m);
         const hi = months.find((k) => k > m);
         if (hi === undefined) return byMonth.get(months[months.length - 1]).top;
         const lo = months[months.indexOf(hi) - 1];
