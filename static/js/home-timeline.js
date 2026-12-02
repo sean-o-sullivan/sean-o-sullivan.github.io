@@ -478,8 +478,8 @@
         };
         arms.push(record);
         armByEntry.set(arm.it.el, record);
-        hit.addEventListener('pointerenter', () => setHot(record, true));
-        hit.addEventListener('pointerleave', () => setHot(record, false));
+        hit.addEventListener('pointerenter', (event) => { if (event.pointerType !== 'touch') setHot(record, true); });
+        hit.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') setHot(record, false); });
         hit.addEventListener('click', (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -730,9 +730,15 @@
     const record = entry && armByEntry.get(entry);
     if (record) setHot(record, value);
   };
-  document.addEventListener('pointerover', (event) => entryHot(event, true));
-  document.addEventListener('pointerout', (event) => entryHot(event, false));
-  document.addEventListener('focusin', (event) => entryHot(event, true));
+  // A touch is a tap into the writeup, not a hover: showing the name on it
+  // made phones hold back the tap for a second one. Focus shows the name only
+  // when it comes from the keyboard.
+  const byTouch = (event) => event.pointerType === 'touch';
+  document.addEventListener('pointerover', (event) => { if (!byTouch(event)) entryHot(event, true); });
+  document.addEventListener('pointerout', (event) => { if (!byTouch(event)) entryHot(event, false); });
+  document.addEventListener('focusin', (event) => {
+    if (event.target.matches?.(':focus-visible')) entryHot(event, true);
+  });
   document.addEventListener('focusout', (event) => entryHot(event, false));
 
   // ---------------------------------------------------------------- layout
