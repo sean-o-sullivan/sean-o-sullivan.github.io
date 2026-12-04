@@ -66,13 +66,97 @@
         <section>
           <p><b>V3 and V4 · Rebuilding the learning system</b></p>
           <p>
-            V3 removed the hand-built measurements entirely. The new character-level sequence model learned directly from raw text. During the rebuild, I found a masking bug that had admitted self-pairs to the negative set. I fixed the mask, then spent several runs finding out what the objective was actually rewarding.
+            V3 removed the hand-built measurements entirely. The new character-level sequence model learned directly from raw text. During the rebuild, I found a masking bug that had admitted self-pairs to the negative set, and fixed it.
           </p>
           <p>
-            By V4, the hard-negative mining was finally doing what I intended. The system periodically rebuilt a FAISS nearest-neighbour graph over author centroids and used the nearest writers in embedding space to assemble each batch. This kept training focused on the writers the model still confused, instead of filling batches with random authors it could already separate. Within those batches, Run 9 applied canonical relative pair mining, removed pairs the model had already solved, and normalised the positive and negative sides separately. BAWE and Gutenberg both improved over the earlier runs, but transfer between the domains stayed weak.
+            In V4, the system periodically rebuilt a FAISS nearest-neighbour graph over author centroids and used each author's nearest neighbours to assemble the batch. This kept training on the writers the model still confused, instead of random authors it could already separate. The hard-negative mining worked from the early runs. The model got good at separating nearby styles, and often sorted text by genre and topic along the way.
           </p>
           <p>
-            I then tried the same learning method on Market-1501, a person re-identification dataset. Across 15 jobs, the canonical mining transferred, while VerifyMe's prototype/query episode structure did not carry over as well: training on all sample pairs performed better. I folded that result into a modality-agnostic MetricEngine, with authorship verification as one application.
+            The positive side took most of the nine training runs. Runs 1 to 6 treated every sample from one author as a class and pushed them all together. That is much harder than the job VerifyMe actually does. In use, it pools a few known samples from a writer and checks one new one. In training, I was asking passages from different books to all sit close to each other. The same-author pressure saturated, and longer training did not fix it. Model capacity and sequence length looked like the explanation for a while. The positive objective itself was asking the wrong question.
+          </p>
+          <p>
+            Run 7 changed the training to match use. Each author's samples were split into episodes: a prototype pooled from known samples, checked against a held-out query. The margin rose, so the relation could be learned, but with its thresholds fixed the pressure saturated again. Run 8 matched the episodes to deployment, with one to five known samples per prototype, and added a controller to hold the pressure inside target bands. Its diagnostic counted active pairs and looked healthy, while around sixty negatives were opposing each positive inside one shared term. Different authors moved apart, each author's own samples spread out too, and the verification results did not beat the earlier runs.
+          </p>
+          <p>
+            Run 9 replaced that objective with canonical relative pair mining. It removed pairs the model had already solved and normalised the positive and negative sides separately. BAWE verification from context and closed-set Gutenberg verification both improved, and one author's samples intruded less on another's. Transfer between the two domains stayed weak.
+          </p>
+          <p>
+            I then tried the same learning method on Market-1501, a (image based) person re-identification dataset. Across 15 jobs, the canonical mining transferred, while the prototype/query episodes did not carry over as well: training on all sample pairs performed better. I folded that result into a modality-agnostic MetricEngine, with authorship verification as one application.
+          </p>
+        </section>
+
+        <section>
+          <p><b>MetricEngine</b></p>
+          <p>
+            MetricEngine is what was left once the VerifyMe-specific parts came out. It trains with canonical all-pairs Multi-Similarity loss on batches of P identities with K samples each. Validation on held-out identities picks P × K, random or refreshed-FAISS sampling, and the training settings, all under a fixed budget of images seen. The chosen setup is then trained on three fixed seeds, and the benchmark's own test is run last.
+          </p>
+          <p>
+            On Market-1501, every system below used the same ImageNet-pretrained ResNet-50 and saw about 1.55 million images. The first three rows are the official test, mean ± standard deviation over three seeds. The last row is a published figure for a ResNet-50 recipe built for re-identification, for scale.
+          </p>
+          <table>
+            <tr>
+              <th>System</th>
+              <th>mAP</th>
+              <th>Rank-1</th>
+            </tr>
+            <tr>
+              <td>Full episodic VerifyMe system</td>
+              <td>0.6984 ± 0.0087</td>
+              <td>0.8587 ± 0.0082</td>
+            </tr>
+            <tr>
+              <td>Random batches, all pairs (10 × 5)</td>
+              <td>0.7321 ± 0.0029</td>
+              <td>0.8749 ± 0.0063</td>
+            </tr>
+            <tr>
+              <td>MetricEngine, tuned (picked FAISS, 512 images per batch)</td>
+              <td>0.7348 ± 0.0049</td>
+              <td>0.8777 ± 0.0011</td>
+            </tr>
+            <tr>
+              <td><a href="https://arxiv.org/abs/1903.07071" target="_blank" rel="noopener noreferrer">BoT baseline</a>, published</td>
+              <td>0.8590</td>
+              <td>0.9450</td>
+            </tr>
+          </table>
+          <p>
+            Training on all sample pairs with random batches beat the full episodic system in every seed. Tuning added almost nothing on top. The tuned engine beat the hand-picked random setup by 0.003 mAP, which is inside the spread between seeds. Neither comes close to the published re-identification recipes.
+          </p>
+          <p>
+            The validation also flattered itself. The tuned setup scored 0.872 mAP on held-out folds and 0.735 on the official test. My validation gallery held about 150 identities, against about 750 in the official one, and more distractors make retrieval harder. For the next dataset, each validation fold had to hold at least 30% of the official test's identity count.
+          </p>
+          <p>
+            Most of this software already exists in <a href="https://github.com/KevinMusgrave/pytorch-metric-learning" target="_blank" rel="noopener noreferrer">PyTorch Metric Learning</a> and <a href="https://github.com/OML-Team/open-metric-learning" target="_blank" rel="noopener noreferrer">Open Metric Learning</a>. What I still wanted to know was whether the sampler result changes with scale. On Market, neither sampler clearly won: with 50-image batches random edged ahead on a single seed, and the tuner picked FAISS with 512-image batches. Market has 751 training identities. Stanford Online Products has 11,318 training products, fifteen times as many, so it was the test of whether nearest-neighbour batches pay off when random batches rarely put confusable products side by side. I froze the protocol before launching it in July.
+          </p>
+          <p>
+            They didn't. Random batches beat refreshed-FAISS ones in validation, 0.827 against 0.819 Recall@1, both at the comparison checkpoint and averaged over three confirmation folds, so the protocol picked random. The chosen learning rate sat mid-range, nowhere near the edge of the search. Trained on three fixed seeds, it was then run once on the official test, all 60,502 queries:
+          </p>
+          <table>
+            <tr>
+              <th>System</th>
+              <th>R@1</th>
+              <th>R@10</th>
+              <th>R@100</th>
+              <th>R@1000</th>
+            </tr>
+            <tr>
+              <td>MetricEngine, tuned (picked random)</td>
+              <td>0.7797 ± 0.0003</td>
+              <td>0.9052 ± 0.0008</td>
+              <td>0.9606 ± 0.0004</td>
+              <td>0.9869 ± 0.0003</td>
+            </tr>
+            <tr>
+              <td><a href="https://arxiv.org/abs/1904.06627" target="_blank" rel="noopener noreferrer">Multi-Similarity loss</a>, published (BN-Inception, 512-d)</td>
+              <td>0.782</td>
+              <td>0.905</td>
+              <td>0.960</td>
+              <td>0.987</td>
+            </tr>
+          </table>
+          <p>
+            That lands within a few thousandths of the loss's own published SOP result, so the engine reproduces Multi-Similarity rather than improving on it. With larger validation folds, validation also stopped flattering itself as much: 0.827 against 0.780 on the test, where Market had been 0.872 against 0.735 mAP. At 751 identities neither sampler clearly won; at 11,318, random did. For this loss, random batches are enough.
           </p>
         </section>
 
