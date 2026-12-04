@@ -85,6 +85,8 @@
         name: link.textContent.trim(),
         key: link.getAttribute('href'),
         m: monthOf(time.getAttribute('datetime')),
+        // Pinned (an ongoing entry, e.g. the Logbook): off the axis, but its arm still runs from its start.
+        pinned: time.hasAttribute('data-pinned'),
         start: start && start.every(Number.isFinite) ? start : null,
         quiet: (time.dataset.quiet || '').split(/\s+/).filter(Boolean).map(span),
       };
@@ -141,7 +143,7 @@
     const cols = [projects, tooling, other].map((items, c) => items.map((el) => {
       const r = el.getBoundingClientRect();
       const x = entryOf.get(el);
-      return { el, c, m: x ? x.m : null, top: r.top + scrollY, h: r.height };
+      return { el, c, m: x && !x.pinned ? x.m : null, top: r.top + scrollY, h: r.height };
     }));
 
     const placed = new Map();
@@ -155,7 +157,7 @@
       const prev = cols[c][i - 1];
       return placed.get(prev.el) + prev.h + (it.top - (prev.top + prev.h));
     };
-    // The gallery has no month: it follows whatever is above it.
+    // The gallery and pinned entries have no place on the axis: they follow whatever is above them.
     const placeUndated = (c) => {
       while (cols[c][next[c]] && cols[c][next[c]].m === null) {
         placed.set(cols[c][next[c]].el, follow(c));

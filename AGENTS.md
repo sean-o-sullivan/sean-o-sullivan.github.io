@@ -70,3 +70,50 @@ commit messages, tests and review fixtures too.
 
 The final handoff should identify what changed, what was verified and any
 remaining publication concern. Keep it concise; do not repeat removed material.
+
+## Logbook (`logbook/`)
+
+An ongoing log of decisions Seán has been involved in on HiPR, the ones that
+steer what he is responsible for. Newest first, one note per decision or
+moment. Agreed with him on 4 Dec 2026. These rules sit on top of the privacy
+pass above.
+
+Adding a note:
+
+- Add it at the top of the list in `logbook/index.html`, copying the markup of
+  the note below it (`li.note` with `id`, `time`, and one paragraph with the
+  title in `<b>`). Optional last line: `See` with links to related notes.
+- Date it as accurately as the record allows: a day, a range, or the month
+  when the day is unknown (say so when handing over).
+- Do not date the homepage entry. It is pinned in Other with "now", off the
+  timeline, so an ongoing log doesn't push the axis.
+- Write notes near the time. A log reconstructed months later drifts into a
+  tidy story.
+
+How the notes read:
+
+- Say what happened, in order, in full sentences, first person.
+- Keep a reason only where it was given at the time, as part of a sentence.
+- End on the last thing that happened.
+- Seán's own rules may appear, introduced as rules he set or put forward.
+- Titles name the event plainly ("First avionics session"), never a moral
+  ("An invitation isn't a task").
+- Cut: maxims and morals as closing lines; short punchy closers ("We
+  published it."); colon reveals ("My answer then:", "Signed off:");
+  verbless fragment lists; "X, not Y" antitheses; em dashes; one sentence
+  doing the work of three.
+- No bets, confidences or predictions.
+
+People:
+
+- No names, and no role that identifies someone inside the team. Say an
+  interaction happened and its general context ("the two owners in the room
+  agreed in principle").
+- Private conversations: record that it happened, roughly where, and what
+  changed in how Seán works. Never what the other person said, their wording,
+  or anything only they would know. No direct quotation of anyone.
+- Don't smooth. Different people stay in different notes. Record what was
+  landed on at the time, even if it was later dropped; when an idea changes,
+  add a later note showing the change instead of rewriting the earlier one.
+- Links between notes follow ideas, not people. Never chain one person
+  through several notes.

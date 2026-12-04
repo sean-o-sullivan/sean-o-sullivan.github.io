@@ -1,0 +1,58 @@
+/* Logbook: dated notes, newest first, in the writeup's own text column. */
+
+.logbook-page .log-intro p {
+  max-width: 62ch;
+}
+
+.logbook-page .log-list {
+  margin: 28px 0 64px;
+  padding: 0;
+  list-style: none;
+}
+
+.logbook-page .note {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 0 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--theme-line);
+  scroll-margin-top: 80px;
+}
+
+.logbook-page .note time {
+  padding-top: 2px;
+  color: var(--theme-faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.logbook-page .note p {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.logbook-page .note b {
+  font-weight: 700;
+}
+
+.logbook-page .note .note-links {
+  margin-top: 6px;
+  color: var(--theme-faint);
+  font-size: 13px;
+}
+
+.logbook-page .note:target time,
+.logbook-page .note:target b {
+  color: var(--theme-link);
+}
+
+@media (max-width: 640px) {
+  .logbook-page .note {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .logbook-page .note time {
+    padding: 0 0 2px;
+  }
+}

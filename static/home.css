@@ -645,7 +645,8 @@
   margin-top: 8px;
 }
 
-.other-software-entry time {
+.other-software-entry time,
+.other-software-entry .other-pinned-mark {
   padding-top: 1px;
   color: var(--theme-faint);
   font-size: 13px;
@@ -934,7 +935,8 @@
     grid-template-columns: 36px minmax(0, 1fr);
   }
 
-  .other-software-entry time {
+  .other-software-entry time,
+  .other-software-entry .other-pinned-mark {
     font-size: 12px;
   }
 
