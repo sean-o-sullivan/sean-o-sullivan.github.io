@@ -28,473 +28,129 @@
           </p>
         </section>
         <ol class="log-list" aria-label="Log, newest first">
-          <li class="note" id="watching-to-owning">
-            <time datetime="2026-12-03">Nov–Dec 2026</time>
-            <div class="note-body">
-              <p><b>Seeing how I work</b> Over November one newer member kept asking, in different ways, to see how I work. A talk didn&#x27;t answer it, and neither did an open build session. What has worked so far is giving them something of their own to build and guiding them as they build it, and that&#x27;s still changing.</p>
-              <p class="note-links">See <a href="#invitation">Concrete tasks for new people</a> (Mar 2026), <a href="#build-sessions">Build sessions</a> (22 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="third-owner">
-            <time datetime="2026-12-03">1–3 Dec 2026</time>
-            <div class="note-body">
-              <p><b>Checking with the third owner</b> Before posting the plan I checked it with the owner who hadn&#x27;t been in the room, and that conversation moved it on. We&#x27;d share reviewed schematic snippets rather than part lists, so nobody repeats the hunt for decoupling and reference designs. Each snippet is one channel on its own sheet, dropped into a board as often as it needs, and software stays out of it for now.</p>
-              <p class="note-links">See <a href="#subsets">EuRoC integration meeting</a> (26 Nov 2026)</p>
-            </div>
-          </li>
           <li class="note" id="two-boards">
-            <time datetime="2026-11-27">27 Nov–4 Dec 2026</time>
+            <time datetime="2026-11-27">27 Nov 2026</time>
             <div class="note-body">
-              <p><b>Cutting the flight computer down</b> I weighed splitting the flight computer into a backplane and a board per function, as some teams do. Separate boards let you swap part of the avionics on the day, but we don&#x27;t have the people to own that many, so it stayed two core boards with extender boards later if needed. Then I questioned every part of the power and switching circuitry, having nearly routed it all without asking, and two passes on 27 November and 1 December did most of the cutting. By 4 December the board had 436 parts, down from 566, and was 60 × 127 mm, down from 80 × 160 mm.</p>
-              <p class="note-links">See <a href="#four-boards">Four boards on a bus</a> (13 Dec 2025), <a href="#modular-defended">Second review</a> (25 Feb 2026), <a href="#two-rules">Two working rules</a> (14 Oct 2026)</p>
+              <p><b>Cutting the flight computer down</b> Ogma 2, the second revision of our flight computer, has two core boards. Burrito is the flight computer and Churro is the power board. Power was already its own board on Rev 1, and with only two boards the split costs little. Burrito does a lot, so I weighed splitting it into a board for each function, as some larger teams do. The gain is that when something breaks on launch day you swap only that part of the avionics. I am one person on these boards, and we don&#x27;t have enough people to split the way those teams do. I also suspected that teams with many boards swap them so often partly because many boards duplicate a lot between them. Burrito stayed one board. A teammate then challenged its power and switching circuitry. Our rule is that every extra part needs a named job and a test. I questioned each part of that circuitry and deleted 67 components. Burrito had been heading for 80 × 160 mm and was placed at 60 × 127 mm.</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025)</p>
             </div>
           </li>
-          <li class="note" id="subsets">
-            <time datetime="2026-11-26">26 Nov 2026</time>
-            <div class="note-body">
-              <p><b>EuRoC integration meeting</b> At the EuRoC integration meeting a teammate asked why the three new boards were repeating the same work when they&#x27;re mostly subsets of each other. That set me off on a plan to list the circuits the boards share, have one person research each one and pick its parts, and have every board use the reviewed version. Each owner would still draw their own schematic and lay out their own board, because that&#x27;s where the learning is. The two owners in the room agreed in principle, and the third wasn&#x27;t there.</p>
-              <p class="note-links">See <a href="#third-owner">Checking with the third owner</a> (1–3 Dec 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="robot-dog">
-            <time datetime="2026-11-24">Nov 2026</time>
-            <div class="note-body">
-              <p><b>The robot dog</b> Two members were building a robot dog as a payload project. I saw it could be framed as a scientific platform and pushed them to pull a prototype together to test at the next all-hands. I checked their parts list on 24 November, they ordered the parts, and the goal is to have it walking at the January all-hands.</p>
-              <p class="note-links">See <a href="#any-payload">A payload competition</a> (5–12 Oct 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="lines-between-boards">
-            <time datetime="2026-11-23">23–24 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Regulators and test mode</b> The electronic regulators got the same arrangement as the active board, where the propulsion controller gives permission and a set point, the regulator runs its own loop, and only state and health come back. We also changed the flight computer so that once it&#x27;s put in test mode it stays there until it&#x27;s reconfigured, and a reset no longer ends it, which keeps ground tests tidy.</p>
-              <p class="note-links">See <a href="#roll-control">Roll control gets a board</a> (13 Oct 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="rules-as-found">
-            <time datetime="2026-11-23">23–24 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Rules from laying out Burrito</b> We were laying out Burrito with an AI doing as much as it could through scripts, and from 23 Nov I wrote each working rule into one file in the flight computer&#x27;s repository as it came up, in my words and dated. The first batch said that any pin&#x27;s function could change if a check showed it worked, with the pins that fire the recovery charges staying low through reset and boot; that JLC&#x27;s published capabilities were our rule set, with no extra margin of our own; and that the board was done one sub-circuit at a time, its local wiring first and as tight as possible, then the links between sub-circuits. The next day every passive got a set distance to the pin it serves, and each time the work stopped for a review, the mistakes the review found became rules once I approved them. When Burrito closes, the file folds into the team&#x27;s shared AI instructions in one go and the power board starts from there. Working this way is how we converged on an approach to the layout that actually worked.</p>
-              <p class="note-links">See <a href="#write-down-why">Recording reasons</a> (3 Feb 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="post-tags">
+          <li class="note" id="standing-rules">
             <time datetime="2026-11-23">23 Nov 2026</time>
             <div class="note-body">
-              <p><b>Tags on project posts</b> Every project post got a tag, active, paused or done, and each forum got posting guidelines, so that when a piece of work was finished it could be marked done and left.</p>
-              <p class="note-links">See <a href="#build-sessions">Build sessions</a> (22 Nov 2026)</p>
+              <p><b>A standing-rules file</b> I was laying out Burrito with an AI model doing the board work, and the first days produced all sorts of inconsistencies. A model starts each session without what I told it in the last one, so rules I had given once were being broken again. I had it keep a file, standing-rules.md, at the root of the repository, so that every session reads my standing rules before it starts. Each rule goes in as I said it, with its date. One of the first is that the published capabilities of JLC, who made our first boards, are our design rules, and we add no margin of our own. The file stays apart from the avionics instructions our models read until Burrito&#x27;s layout is finished. Then it is folded in at once and Churro starts from there. Fifteen layout rules from Burrito&#x27;s placement and routing went in on 4 December.</p>
+              <p class="note-links">See <a href="#design-log">A log of design choices</a> (3 Feb 2026)</p>
             </div>
           </li>
-          <li class="note" id="build-sessions">
-            <time datetime="2026-11-22">22 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Build sessions</b> Explaining how I work hadn&#x27;t worked, so department meetings became build sessions. People bring their laptop and their work, sit beside anyone and see how they do theirs, with no slides, and at the end everyone says what they set out to do and what they got done. Each project got its own forum post for talk, a page for notes and a public repository for files.</p>
-              <p class="note-links">See <a href="#through-their-hands">First schematic sessions</a> (21 Jan 2026), <a href="#bus">Walking to the bus</a> (4 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="owners-job">
-            <time datetime="2026-11-21">20–21 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Owners and timelines</b> We agreed that an owner holds the whole picture of their board and makes the final calls. The timeline was three weeks of requirements, two of schematics and two of boards, then testing and integration, and each meeting would cover what got done and what needed help.</p>
-              <p class="note-links">See <a href="#liquids-advice">A long call</a> (2 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="owning-not-assisting">
-            <time datetime="2026-11-19">Nov 2026</time>
-            <div class="note-body">
-              <p><b>Dropping the assistant model</b> Owning a board and handing pieces to assistants didn&#x27;t hold up, because anything I&#x27;d give an assistant I&#x27;d give a model instead. The person had to own the thing being made, and my part became guiding them while they made it.</p>
-              <p class="note-links">See <a href="#bus">Walking to the bus</a> (4 Nov 2026), <a href="#cant-square-it">Teaching the flight computer</a> (1 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="names-against-boards">
+          <li class="note" id="first-avionics-session">
             <time datetime="2026-11-19">19 Nov 2026</time>
             <div class="note-body">
-              <p><b>First avionics session</b> The first avionics session ran about two hours. There were ten projects on the board, people put their own names against them, and I kept the two core boards. Each owner would write a short brief on what was defined, what it must demonstrate and what it connects to. Timelines would work back from the design reviews, starting from propulsion&#x27;s integration date, with all the electronics on one table three weeks before it.</p>
-              <p class="note-links">See <a href="#one-board-one-person">First standup</a> (22 Dec 2025), <a href="#not-selected">Not selected</a> (Jun 2026)</p>
+              <p><b>First avionics session</b> I planned the first avionics session in two parts. First I would explain the avionics architecture for EuRoC, the European Rocketry Challenge in Portugal in October. Then I would build Salsa, the active control board, from start to finish while people watched. At the close people had put their names against projects. I set one owner for each project. The owner holds the whole picture and makes the final calls, and helpers own parts of it. I want the people building a board to ask its integration questions for themselves, and I expect the owner to be the one who asks. Each project was to get a short brief of what it has to do, what it connects to on Burrito and Churro, and what is decided and what is open. Each project has its own post in a projects forum. To join a project, come to a Tuesday build session, read the project&#x27;s forum post, and ask its owner for a part to own. Burrito and Churro are mine. Fajita (the propulsion controller), the two tank regulators and Salsa each have an owner.</p>
+              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025)</p>
             </div>
           </li>
-          <li class="note" id="what-euroc-set">
-            <time datetime="2026-11-19">18–20 Nov 2026</time>
+          <li class="note" id="euroc-architecture">
+            <time datetime="2026-11-19">19 Nov 2026</time>
             <div class="note-body">
-              <p><b>EuRoC architecture</b> The rules and the vehicle ruled out lithium polymer on board and a battery hatch, and meant hours on the rail with a bought recovery computer alongside ours, so the power board would charge every pack through the umbilical. We signed off a simple fail-safe flight computer, made safer by deleting as much as possible, with the bought computer as a dissimilar backup. We&#x27;d take particular care with batteries and connectors, put the thrusters and grid fins on one active board, and take the servos off the core board.</p>
-              <p class="note-links">See <a href="#ten-flights">The ten-flight rule</a> (18 Jan 2026), <a href="#roll-control">Roll control gets a board</a> (13 Oct 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="lock-the-core">
-            <time datetime="2026-11-18">18 Nov 2026</time>
-            <div class="note-body">
-              <p><b>The November all-hands</b> At the all-hands I saw how capable the team had become, and how tired I was of working on something alone. I decided to lock the two core boards and then make the electronics work for EuRoC together.</p>
-              <p class="note-links">See <a href="#names-against-boards">First avionics session</a> (19 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="avionics-mine">
-            <time datetime="2026-11-17">Nov 2026</time>
-            <div class="note-body">
-              <p><b>Narrowing to avionics</b> My own work narrowed to avionics while someone else ran payloads, and ran them well. I backed the payload groups when they needed it, by checking a parts list, pushing an order through or setting a date to show something working.</p>
-              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (4–7 Nov 2026), <a href="#robot-dog">The robot dog</a> (Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="system-teams">
-            <time datetime="2026-11-10">8–11 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Towards system teams</b> On a flight I wrote notes about moving softly towards system-like teams while keeping the discipline core. I also noted that duplicate boards duplicate the points that can fail, and that on any new board, requirements, part choices and the reasons for them would come before a schematic.</p>
-              <p class="note-links">See <a href="#competitions-first">Signing up for competitions</a> (19 Nov 2025), <a href="#discipline-ceiling">Team size</a> (30–31 Oct 2026)</p>
+              <p><b>EuRoC architecture</b> The question was how much redundancy the EuRoC vehicle should fly. I saw no point in putting three different computers into a rocket that is in the air for so short a time. I signed off a single flight computer that fails safe, made safer by deleting everything it can do without. EuRoC requires a bought recovery computer with its own power beside Burrito&#x27;s two recovery channels. That gives us a second computer of a different design. A battery hatch was ruled out for the vehicle, a teammate&#x27;s call, so every pack on board charges through the umbilical. One access panel, low on the side away from the launch rail, carries what we need to reach on the pad, including the arm switches and the umbilical. Burrito&#x27;s USB-C port comes out to that panel. We can then switch Burrito between test mode and flight mode without taking the rocket apart. IREC, a competition in Texas in June 2027, is the other one the core boards are built for. Its rules ask for proof of function from ground and flight tests before the competition. Failing a flight test, the avionics bay must let a bought computer take Burrito&#x27;s place. IREC is planned as the core boards&#x27; first flight test, so either Burrito flies earlier or the bay is designed for that swap.</p>
+              <p class="note-links">See <a href="#ten-flights">The ten-flight rule</a> (18 Jan 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026)</p>
             </div>
           </li>
           <li class="note" id="electronics-two">
-            <time datetime="2026-11-05">4–7 Nov 2026</time>
+            <time datetime="2026-11-05">5 Nov 2026</time>
             <div class="note-body">
-              <p><b>Electronics becomes two</b> Electronics split into payloads and avionics. Payloads would run themselves at their own pace, and avionics would run as build sessions where newer members assist on a board and then own pieces of it. Firmware kept its own lead. Electronics for any vehicle project would come through the department, because we&#x27;re responsible if it doesn&#x27;t work.</p>
-              <p class="note-links">See <a href="#bus">Walking to the bus</a> (4 Nov 2026), <a href="#build-sessions">Build sessions</a> (22 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="bus">
-            <time datetime="2026-11-04">4 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Walking to the bus</b> After a meeting a newer member asked again how to be part of the real work, and we kept talking on the walk to their bus. By the end we&#x27;d landed on me owning a board and working on it, with assistants taking specific pieces of it.</p>
-              <p class="note-links">See <a href="#owning-not-assisting">Dropping the assistant model</a> (Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="brought-in-late">
-            <time datetime="2026-11-03">3–19 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Brought in late</b> Someone who had missed the first onboarding sessions asked to be brought in somehow, and I helped them get their application through. They started on payloads, asked about the avionics sessions a week later, and within a fortnight had put their name against a board.</p>
-              <p class="note-links">See <a href="#names-against-boards">First avionics session</a> (19 Nov 2026)</p>
+              <p><b>Electronics becomes two</b> Electronics was one department with one weekly meeting, and it had become responsible for a great deal. Its people had divided by interest between building payloads and working on the avionics that fly in the rocket. I split it into payloads and avionics. They are two groups inside Electronics, each with its own meeting. I run avionics, and payloads has its own lead. Payload owners work in their own time, and their parts go through the payloads lead in one order a month. Avionics runs as build sessions, which was a teammate&#x27;s idea. I take a board from start to finish, work on it only when others are there, and hand them pieces of it to own. We first said Tuesdays would be show and tell. Then the showing moved to the all-hands and Tuesdays were kept for making. The Tuesday meeting is now a build session for everyone, 4 to 6 pm in the Workshop. You bring your laptop and your work and sit beside anyone. At the end each person says what they set out to do and what they got done. Firmware still meets afterwards on Tuesdays. The first build session ran on 24 November.</p>
+              <p class="note-links">See <a href="#whiteboard">The whiteboard</a> (14 Aug 2026), <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#hardware-and-firmware">Splitting the flight computer team</a> (2 Dec 2025)</p>
             </div>
           </li>
           <li class="note" id="what-can-carries">
             <time datetime="2026-11-02">2 Nov 2026</time>
             <div class="note-body">
-              <p><b>What CAN carries</b> Whether the flight computer should stream its sensor data over CAN to the roll control board went back and forth for weeks. I disliked it from the start, and thought the reason might only show itself as we scaled. On 2 November we settled, for now, that CAN carries permissions and mode, slow state that survives the flight computer restarting, health, and commands that drop to safe when they go stale, and never sensor streams or control loops. Each board closes its own fast loop with its own sensors, so it can keep doing its job while a neighbour restarts, where a loop closed over CAN would tie two boards&#x27; schedules and restarts together.</p>
-              <p class="note-links">See <a href="#roll-control">Roll control gets a board</a> (13 Oct 2026), <a href="#lines-between-boards">Regulators and test mode</a> (23–24 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="liquids-advice">
-            <time datetime="2026-11-02">2 Nov 2026</time>
-            <div class="note-body">
-              <p><b>A long call</b> I had a long call with someone who had led a large university liquid rocket team. What stuck with me was one owner per subsystem end to end, one person holding the whole picture, shared numbers kept in one place with one owner, simple interfaces between people, fewer harnesses, and a dead board you can swap in minutes.</p>
-              <p class="note-links">See <a href="#owners-job">Owners and timelines</a> (20–21 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="cant-square-it">
-            <time datetime="2026-11-01">1 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Teaching the flight computer</b> A newer member asked to get into the flight computer design. Honestly, most of it had been a requirements conversation with a model, generated schematics and my routing, and I couldn&#x27;t square that with teaching anyone. Before shipping I kept one more review with two teammates, to catch any protection that only looked redundant.</p>
-              <p class="note-links">See <a href="#bus">Walking to the bus</a> (4 Nov 2026), <a href="#build-sessions">Build sessions</a> (22 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="ran-without-me">
-            <time datetime="2026-11-01">1 Nov 2026</time>
-            <div class="note-body">
-              <p><b>Back after two weeks away</b> When I got back after two weeks away, every payload had moved, and at the all-hands three payload owners presented their own work. A competition application had gone in with its electronics section drafted from our documentation.</p>
-              <p class="note-links">See <a href="#my-job">First workshop run by others</a> (7–8 Oct 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="discipline-ceiling">
-            <time datetime="2026-10-31">30–31 Oct 2026</time>
-            <div class="note-body">
-              <p><b>Team size</b> On a visit to a hardware company I heard that discipline teams like our departments stop scaling at around forty people, which is why they were moving to system teams. I didn&#x27;t think our structure was right yet either.</p>
-              <p class="note-links">See <a href="#competitions-first">Signing up for competitions</a> (19 Nov 2025), <a href="#system-teams">Towards system teams</a> (8–11 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="fair-point">
-            <time datetime="2026-10-29">28–30 Oct 2026</time>
-            <div class="note-body">
-              <p><b>The core hadn&#x27;t moved</b> I was told, fairly, that the core flight computer hadn&#x27;t moved while I was away. I shared the architecture, opened the next architecture and part-selection meetings to newer members, and asked someone experienced how teams bring newcomers onto core avionics.</p>
-              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (4–7 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="brought-back">
-            <time datetime="2026-10-24">21–24 Oct 2026</time>
-            <div class="note-body">
-              <p><b>Visits to other teams</b> On visits to other teams and companies I heard that the pressure of a demo gets work finished, so all-hands could work as internal demo days. A large student rocketry team runs a systems meeting for each competition as well as a leads&#x27; meeting, and we had the second but not the first. I decided to ship the computer first and formalise the structure after.</p>
-              <p class="note-links">See <a href="#build-sessions">Build sessions</a> (22 Nov 2026), <a href="#subsets">EuRoC integration meeting</a> (26 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="two-rules">
-            <time datetime="2026-10-14">14 Oct 2026</time>
-            <div class="note-body">
-              <p><b>Two working rules</b> I put forward two working rules. Every extra part needs a named job, a failure boundary and a test, and department heads check in for 30 minutes every week, five minutes each, with requirements shared beforehand so the meeting only covers the ones someone disagrees with.</p>
-              <p class="note-links">See <a href="#not-launch-ready">Rev 1 audit</a> (9–11 Jul 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov–4 Dec 2026)</p>
+              <p><b>What CAN carries</b> When roll control got its own board in October, the plan was that Burrito would keep the sensors and stream what the control loop needs over CAN, the bus that links our boards. By the end of October the choice was between that and running the algorithm on Burrito and sending commands across. I came to think that streaming at loop rate was wrong and that CAN should carry permissions and mode. I held that on principle. A board that runs its own loop goes safe when a message is late or lost. A loop fed over the bus needs every message to arrive on time. I had wondered whether the question only seemed hard because it depended on things we hadn&#x27;t settled, such as how far apart the boards sit. The Ogma 2 design review of 5 November decided that CAN carries permissions, mode, slow state and health. The control loop runs on Salsa. Salsa carries the sensors its own loop needs. Burrito sends it one repeating message that says Safe, Active or Abort. If the message is stale or missing, Salsa treats it as Safe and puts its actuators to neutral. Propulsion works the same way. Fajita gives each tank regulator permission and a set point, the regulator runs its own loop on its own pressure sensor and valve, and only state and health come back.</p>
+              <p class="note-links">See <a href="#roll-control">Roll control gets its own board</a> (13 Oct 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026)</p>
             </div>
           </li>
           <li class="note" id="roll-control">
             <time datetime="2026-10-13">13 Oct 2026</time>
             <div class="note-body">
-              <p><b>Roll control gets a board</b> A teammate and I worked out that a fast loop with strict timing, running an algorithm still coming from simulation, shouldn&#x27;t share a processor with tracking flight and firing recovery. Roll control got its own board, processor and servos. At first the plan was for the flight computer to stream it the sensor data it needed and give it permission to act. Last year&#x27;s stack had too many processors, so we only split where timing needed it, and I posted the reasoning so people could see how we got there.</p>
-              <p class="note-links">See <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#what-euroc-set">EuRoC architecture</a> (18–20 Nov 2026)</p>
+              <p><b>Roll control gets its own board</b> Roll control needs a fast loop with strict timing. Its algorithm will come from simulation, so we don&#x27;t yet know how heavy it will be. Burrito&#x27;s flight processor tracks the flight and fires recovery, and a fast loop on that processor could break those jobs in ways we can&#x27;t foresee. Rev 1, last year&#x27;s flight computer, had far too many processors, so I only split where the timing really needs it. This is such a place, so roll control got its own board with its own processor. Burrito tells it when it may start. Burrito would also keep all the sensors and stream what the loop needs over CAN, so that no sensor is duplicated. That board is now Salsa, the active control board, and it has its own owner. It is planned to fly with Burrito and Churro at IREC, a competition in Texas in June 2027.</p>
+              <p class="note-links">See <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026)</p>
             </div>
           </li>
-          <li class="note" id="my-job">
-            <time datetime="2026-10-07">7–8 Oct 2026</time>
+          <li class="note" id="payload-competition">
+            <time datetime="2026-10-05">5 Oct 2026</time>
             <div class="note-body">
-              <p><b>First workshop run by others</b> Work kept me away for the first hour of the first KiCad workshop on the onboarding board, and the schematic half ran without me, with about ten people following along. Afterwards I wrote down my job as designing the organisation, facilitating, working with people on their payload ideas, and making myself redundant. When someone brings a wild idea, at whatever level, I try not to shoot it down and ask open questions instead. It was the first year we&#x27;d had departments that met weekly, with owners and deputies.</p>
-              <p class="note-links">See <a href="#ran-without-me">Back after two weeks away</a> (1 Nov 2026)</p>
+              <p><b>A payload competition</b> Electronics&#x27; first meeting raised payload ideas and chose none. People who had offered to research an idea were to bring back what it would test and its main constraints. I proposed something much simpler. A payload is anything that takes battery power, does something of scientific, demonstration or plain cool value, and records what it did on onboard memory. Groups are one to three people who pick each other. I think that for someone who has never built an electronics project, owning a simple one from start to finish is the best way to learn. Groups build through the term and present at the all-hands design review, and each payload needs a mass estimate by then because the payloads are meant to fly. Three payload owners presented their work at the all-hands on 21 October.</p>
+              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026)</p>
             </div>
           </li>
-          <li class="note" id="any-payload">
-            <time datetime="2026-10-05">5–12 Oct 2026</time>
+          <li class="note" id="ogma-2">
+            <time datetime="2026-08-28">28 Aug 2026</time>
             <div class="note-body">
-              <p><b>A payload competition</b> Building the payload is intimidating for someone new, so I proposed an internal competition to build any payload that takes battery power, does something, and saves evidence that it did it. They&#x27;d fly at L1 launches, built in groups of one to three who choose each other. A teammate pointed out that pairing can sideline someone who has never built anything, so a beginner would own one simple project start to finish.</p>
-            </div>
-          </li>
-          <li class="note" id="meeting-zero">
-            <time datetime="2026-09-29">29–30 Sep 2026</time>
-            <div class="note-body">
-              <p><b>Electronics&#x27; first meeting</b> At Electronics&#x27; first meeting we set our remit as onboard electronics, the ground station and payloads. Rev 1&#x27;s distributed stack had made integration hard, so the new computer would be a cleaner core, extended only where needed. Payload ideas were raised and none chosen; whoever offered to research one would bring back what it would test and what would limit it, with no slides needed. Burrito became the flight computer&#x27;s name, because it wraps up everything we need in one, with Churro for power and Fajita for propulsion.</p>
-              <p class="note-links">See <a href="#departments-on-paper">Departments</a> (28 Sep 2025), <a href="#through-their-hands">First schematic sessions</a> (21 Jan 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="ledger">
-            <time datetime="2026-09-18">18 Sep 2026</time>
-            <div class="note-body">
-              <p><b>Architecture ledgers</b> After each architecture meeting for the new computer, I kept a dated ledger of what was corrected, what was partly done and what was still open, linked from the chapters it touched.</p>
-              <p class="note-links">See <a href="#write-down-why">Recording reasons</a> (3 Feb 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="boundaries">
-            <time datetime="2026-09-16">14–16 Sep 2026</time>
-            <div class="note-body">
-              <p><b>Staying on</b> I stayed on with boundaries, stepping back a little so people knew they owned things and the work didn&#x27;t all depend on one or two people.</p>
-            </div>
-          </li>
-          <li class="note" id="owners-first">
-            <time datetime="2026-09-11">10–11 Sep 2026</time>
-            <div class="note-body">
-              <p><b>Passing on a space experiment</b> We passed on a space experiment programme this year, because it isn&#x27;t a beginner project, nobody was free, and Electronics already owed the core avionics while other departments built vehicles. I set myself the job of building out redundant capability and ownership so I&#x27;d stop being the guaranteed backstop. The board names Burrito, Churro and Fajita turned up that week.</p>
-              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (4–7 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="design-studio">
-            <time datetime="2026-09-06">5–6 Sep 2026</time>
-            <div class="note-body">
-              <p><b>How Electronics would run</b> Onboarding would happen through projects people would actually use, each with a brief, a reason, the parts, and pointers to tutorials when someone needed a tool. After that, Electronics would work like a small hardware design studio. For each rocket I&#x27;d pitch the space and the flight it offered, people would group around ideas, and the promising ones would get researched. I saw my main job as keeping it safe to challenge ideas, and deciding when we stayed open and when we closed and made a call.</p>
-            </div>
-          </li>
-          <li class="note" id="four-departments">
-            <time datetime="2026-09-03">3–9 Sep 2026</time>
-            <div class="note-body">
-              <p><b>Four departments</b> The team settled on four departments: Rocketry, Electronics, Sims and Controls, and Propulsion. I made a handout and posters for the clubs fair with one picture per department, and the fair itself was great fun.</p>
-            </div>
-          </li>
-          <li class="note" id="owned-bays">
-            <time datetime="2026-08-29">28–29 Aug 2026</time>
-            <div class="note-body">
-              <p><b>Bays for the two-stage</b> For the two-stage record attempt I split the avionics bays between two pairs, one per stage, and reviewed them by asking each pair to talk me through what they&#x27;d built. When the bays were shown off, they were theirs. I could see an avionics team forming that didn&#x27;t depend on me.</p>
-              <p class="note-links">See <a href="#names-against-boards">First avionics session</a> (19 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="first-principles">
-            <time datetime="2026-08-27">26–28 Aug 2026</time>
-            <div class="note-body">
-              <p><b>Starting the next computer</b> The next computer started from a few principles. It would have two microcontrollers split by job, one for flight and one for bursty radio and telemetry, with power on its own board, CAN for anything that runs a distance, and one USB-C port on the main processor. Payloads with nothing logically to do with the computer would stay separate, and we&#x27;d delete as much complexity as we could.</p>
-              <p class="note-links">See <a href="#two-boards">Cutting the flight computer down</a> (27 Nov–4 Dec 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="sponsorship">
-            <time datetime="2026-08-24">Aug 2026</time>
-            <div class="note-body">
-              <p><b>Sponsorship</b> Sponsorship became my job for the year. I made specific asks with evidence we&#x27;d use what we were given, such as equipment cases after a launch day spent carrying cardboard boxes, and tried to build relationships rather than make one-off requests. I decided to carry the technical work and the sponsors, and leave the rest of the organisation to others.</p>
-              <p class="note-links">See <a href="#boundaries">Staying on</a> (14–16 Sep 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="rev-1-closed">
-            <time datetime="2026-08-16">15–17 Aug 2026</time>
-            <div class="note-body">
-              <p><b>Rev 1&#x27;s last flight</b> The four-board stack and the muon detector flew on my own L1, the last flight of Rev 1. Telemetry and onboard logging worked, but the detector recorded nothing useful. It had passed a test that morning and failed in a later power cycle, and I hadn&#x27;t tested it again after final assembly.</p>
+              <p><b>Starting Ogma 2</b> Rev 1 was Ogma Rev 1.2, a stack of separate boards joined by a CAN bus. In February I had defended that modularity to reviewers as worth its cost in simplicity and mass. On 15 August four of its boards flew together in an L1 rocket, sent live telemetry through launch and recovery and returned a valid log. The stack also appeared to reset its power around main ejection, and I thought a connector was the likely cause. The stack&#x27;s connectors had solder, flux and crimp faults. At one launch site the battery connector had powered the stack only when pressed. Three days after the flight a teammate proposed one board in place of the stack. Every fault I had traced sat in a connector, either between boards or to the battery. One board has no connectors between its parts, and I no longer had a person for each board. I set Ogma 2 as one compact board. It has two microcontrollers because radio and GNSS work takes a variable time, and that work should not set the worst-case timing of the flight loop. The flight microcontroller owns sensing, flight state, logging and the pyro and servo channels. The communications microcontroller owns the radio, GNSS and telemetry, and it can fail while the flight one carries on.</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#after-mach-26">After Mach-26</a> (11 Jul 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026)</p>
             </div>
           </li>
           <li class="note" id="whiteboard">
             <time datetime="2026-08-14">14 Aug 2026</time>
             <div class="note-body">
-              <p><b>The whiteboard</b> At a whiteboard we mapped the organisation, the projects, and who is responsible for what. It stayed close to last year&#x27;s plan, except that departments would now meet every week in a shared space where people socialise and do technical work, and project meetings would go online. Some departments were merged. The next steps were timing the projects and then working out how the work breaks down.</p>
-              <p class="note-links">See <a href="#departments-on-paper">Departments</a> (28 Sep 2025), <a href="#meeting-zero">Electronics&#x27; first meeting</a> (29–30 Sep 2026)</p>
+              <p><b>The whiteboard</b> In my first year the team met only by project, so people from different disciplines never met. A handful of people ended up owning everything across the projects, and that can&#x27;t scale. At a whiteboard on 14 August we mapped every project and who is responsible for each. The plan keeps the projects and gives each department a weekly meeting in a shared space, where technical work and socialising both happen. Project meetings would be remote. I also saw that Ogma 2 and the ground stations should be stable platforms that each project extends, with their inputs and outputs brought out to headers. I designed the department structure and the team adopted it. From September the team had four departments, which were Rocketry, Electronics, Sims and Controls, and Propulsion. A new member picks one.</p>
+              <p class="note-links">See <a href="#after-mach-26">After Mach-26</a> (11 Jul 2026), <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026)</p>
             </div>
           </li>
-          <li class="note" id="drafts-before-design">
-            <time datetime="2026-07-24">Jul 2026</time>
+          <li class="note" id="after-mach-26">
+            <time datetime="2026-07-11">11 Jul 2026</time>
             <div class="note-body">
-              <p><b>Test stand controls</b> On the liquid engine test stand, controls could only design well if we could see the other teams&#x27; drafts. I asked each subteam to put its information and decisions in one shared place, with named coordinators, and proposed a weekly meeting between teams. Most of my work there was naming what was ambiguous and comparing what was assigned on paper with what was actually being worked on.</p>
+              <p><b>After Mach-26</b> Going into Mach-26, a competition in Scotland in June, I believed the hardware we needed for it was already working. Rev 1 flew there and we got no flight data. Mu, the muon detector payload, shorted. It sat too close to a hot heatsink, and its crystal expanded and pressed the sensor into the board. I could reproduce the short by tightening the crystal&#x27;s screws, so I knew the cause was pressure and heat and that the design itself worked. I wondered how the best engineering teams run themselves, and thought we should rebuild the system that makes our projects. On 9 July an audit of the stack&#x27;s code, done before its next flight, gave the verdict that it was not ready to launch and that its pyros should not be armed. The lessons document for Ogma 2 opens with the rule that every critical subsystem must be isolatable, measurable and able to fail into a known state.</p>
+              <p class="note-links">See <a href="#whiteboard">The whiteboard</a> (14 Aug 2026), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026), <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026)</p>
             </div>
           </li>
-          <li class="note" id="bench">
-            <time datetime="2026-07-15">12–15 Jul 2026</time>
-            <div class="note-body">
-              <p><b>Bench testing</b> I built a desktop tool to flash, diagnose and read logs from any board, with a lock so the bench can never write to flight code mid-flight. Bench tests with the hardware in the loop followed, with soak runs, measured radio loss, and a power fault found by plugging and unplugging the battery.</p>
-            </div>
-          </li>
-          <li class="note" id="not-launch-ready">
-            <time datetime="2026-07-11">9–11 Jul 2026</time>
-            <div class="note-body">
-              <p><b>Rev 1 audit</b> An audit of the whole stack found it wasn&#x27;t launch-ready, and that the pyros shouldn&#x27;t be armed. I wrote down what Rev 1 had taught us and set one rule for the next revision: every critical subsystem must be isolatable, measurable, and able to fail into a known state.</p>
-              <p class="note-links">See <a href="#two-rules">Two working rules</a> (14 Oct 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov–4 Dec 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="mach-26">
-            <time datetime="2026-07-03">1–3 Jul 2026</time>
-            <div class="note-body">
-              <p><b>Mach-26</b> The team flew its big rocket in Scotland. Our stack flew, but no flight data came back from it, and the muon board shorted; the cause we could show was board flex under screw preload. I came home wanting to know how the best engineering teams run themselves, and to rethink how we organise the work as well as the boards.</p>
-              <p class="note-links">See <a href="#whiteboard">The whiteboard</a> (14 Aug 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="second-set">
-            <time datetime="2026-06-19">17–28 Jun 2026</time>
-            <div class="note-body">
-              <p><b>A second set</b> The first set went into the competition rocket on 19 June. I stayed home from a launch to build a second set with the known fixes, and had CAN working between two boards on the 21st. The muon detector flew as a sealed box on its own battery with no link to the other boards, because we&#x27;d decided detecting muons mattered more than mounting it neatly.</p>
-            </div>
-          </li>
-          <li class="note" id="not-selected">
-            <time datetime="2026-06-12">Jun 2026</time>
-            <div class="note-body">
-              <p><b>Not selected</b> We weren&#x27;t selected for EuRoC 2026, so that deadline went and the other launches stayed. That month I noted a view that a project should only go ahead when someone comes forward to own it.</p>
-              <p class="note-links">See <a href="#names-against-boards">First avionics session</a> (19 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="rev-2-likely">
-            <time datetime="2026-05-15">15 May 2026</time>
-            <div class="note-body">
-              <p><b>First real fault</b> The first real fault in the stack was two data lines swapped on one board, to both the flash and the accelerometer, which we fixed with cut traces and fly wires. A few days later I was asked to budget a next revision.</p>
-              <p class="note-links">See <a href="#not-launch-ready">Rev 1 audit</a> (9–11 Jul 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="hardware-mine">
+          <li class="note" id="keeping-the-boards">
             <time datetime="2026-04-30">30 Apr 2026</time>
             <div class="note-body">
-              <p><b>Handing over the code</b> The airbrake board drove a servo, powered by our own power board. That night I decided to keep the boards, mechanics and mounting myself and hand the code to the people who wanted it.</p>
-              <p class="note-links">See <a href="#first-meeting">The first flight computer meeting</a> (2 Dec 2025)</p>
+              <p><b>Keeping the boards, handing over the code</b> A launch in June, separate from Mach-26, was slated to fly on Rev 1. I had not been writing the code. I assigned it, chased it and ran the lab evenings. I asked everyone with assigned code to post where it honestly stood, what was left and when it would be done. One other person came to the lab evening on 30 April. We got a servo moving on Rev 1&#x27;s servo board, and we talked about why each of us builds things. I saw that I build a project to get it finished, and that what I had wanted to learn from this one was the board design. I care deeply about the board design, mechanics and mounting. I care about the code only as far as wanting it to work and meet its spec. Others on the team wanted to write it, so I left it to them. On 5 May I asked everyone to come to the weekly lab evening or have their work reallocated. Ogma 2&#x27;s firmware now has its own owner, and Burrito and Churro are mine.</p>
+              <p class="note-links">See <a href="#hardware-and-firmware">Splitting the flight computer team</a> (2 Dec 2025), <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#after-mach-26">After Mach-26</a> (11 Jul 2026)</p>
             </div>
           </li>
-          <li class="note" id="be-there">
-            <time datetime="2026-04-27">27 Apr–5 May 2026</time>
+          <li class="note" id="sponsors">
+            <time datetime="2026-03-12">12 Mar 2026</time>
             <div class="note-body">
-              <p><b>Lab evenings</b> One launch was left before summer, slated to run on our computer. I asked everyone to post honestly where their task stood and what was left, and set up a weekly lab evening where people either came or had their work reallocated. I told the team the boring work had to be finished before we&#x27;d earned the fun of assembling boards.</p>
+              <p><b>Sponsors</b> In March I ran a sponsorship for the fabrication of the Rev 1 boards. We offered the sponsor&#x27;s logo on every board and on the airframe, and a public write-up of the build. After Rev 1 flew in August I sent them an update on the flight. Since September the team&#x27;s sponsor records have had their own repository, and sponsor research and relationships are mine. One in-kind offer has been made in principle, and no parts are agreed yet.</p>
             </div>
           </li>
-          <li class="note" id="not-on-this-flight">
-            <time datetime="2026-04-09">Apr 2026</time>
+          <li class="note" id="review">
+            <time datetime="2026-02-04">4 Feb 2026</time>
             <div class="note-body">
-              <p><b>Boards arrive</b> The boards arrived on 9 April. I built the first of each at home and handed the power and servo boards to a teammate to get CAN running. On 23 April we decided the student boards wouldn&#x27;t fly that weekend, because there wasn&#x27;t time to get them working.</p>
+              <p><b>Posting the stack for review</b> Rev 1 began as round 60 mm boards held in a tensioned stack. Before ordering, I posted every board to a public PCB forum for review. A reviewer pointed out that circuit boards creep under compression. A stack tensioned in a warm workshop can therefore lose about half its clamping force at a cold launch site. I changed the boards to 60 mm squares that slide into a printed board rail running along the flight axis, for better resistance to vibration. Boards in a rail are held by their edges, so nothing depends on tension along the stack. I also moved the power connectors to ones that lock. In the final review on 26 February reviewers questioned the modular design. I believed it was worth its cost. We had given up simplicity and mass so that several people could build boards in parallel, some of them their first, and so that modules such as telemetry could be reused in payloads without redesigning the core. We ordered the boards and parts in the last week of March.</p>
+              <p class="note-links">See <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026)</p>
             </div>
           </li>
-          <li class="note" id="invitation">
-            <time datetime="2026-03-28">Mar 2026</time>
-            <div class="note-body">
-              <p><b>Concrete tasks for new people</b> We&#x27;d been inviting people in without giving them anything specific to do. I wanted each new person to have a task they could start that week.</p>
-              <p class="note-links">See <a href="#watching-to-owning">Seeing how I work</a> (Nov–Dec 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="board-sponsor">
-            <time datetime="2026-03-12">Mar 2026</time>
-            <div class="note-body">
-              <p><b>A board sponsor</b> I ran my first sponsorship, for board fabrication, in return for the sponsor&#x27;s logo on the boards and the airframe and a write-up of the build.</p>
-              <p class="note-links">See <a href="#sponsorship">Sponsorship</a> (Aug 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="tasks">
-            <time datetime="2026-03-08">Mar 2026</time>
-            <div class="note-body">
-              <p><b>Firmware tasks per board</b> Firmware meetings got a concrete objective for each board, starting with getting it talking on CAN and finding the libraries its parts needed. By 30 March the computer was a month from launch with very little code, so I narrowed the ask to CAN frames as structs in one shared header, then basic send and receive.</p>
-            </div>
-          </li>
-          <li class="note" id="modular-defended">
-            <time datetime="2026-02-25">25 Feb 2026</time>
-            <div class="note-body">
-              <p><b>Second review</b> In a second outside review, experienced rocketeers questioned the modular design. I answered that it traded simplicity and mass for parallel work, with a first board for several people, and for single boards we could reuse in payloads.</p>
-              <p class="note-links">See <a href="#two-boards">Cutting the flight computer down</a> (27 Nov–4 Dec 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="after-the-talk">
-            <time datetime="2026-02-11">11 Feb 2026</time>
-            <div class="note-body">
-              <p><b>After the talk</b> At the February all-hands I presented the stack and why it was modular. Afterwards someone came up and asked to join, and they were added to the team that night.</p>
-            </div>
-          </li>
-          <li class="note" id="write-down-why">
+          <li class="note" id="design-log">
             <time datetime="2026-02-03">3 Feb 2026</time>
             <div class="note-body">
-              <p><b>Recording reasons</b> At a competition we&#x27;d be questioned hard on why we&#x27;d done things, so we agreed to log the reason behind each choice and to write a manual for next year&#x27;s team.</p>
-              <p class="note-links">See <a href="#ledger">Architecture ledgers</a> (18 Sep 2026), <a href="#rules-as-found">Rules from laying out Burrito</a> (23–24 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="square-boards">
-            <time datetime="2026-02-01">1–4 Feb 2026</time>
-            <div class="note-body">
-              <p><b>Square boards</b> I posted the stack online for review. Reviewers pointed out that round boards held at a few bolts sit in bending at launch, that a tensioned stack loses preload in the cold, and that the GPS routing was wrong. I proposed fixing the cause with square boards sliding into a printed rail sled along the flight axis, spacers to carry the load instead of the header, and positive-locking connectors.</p>
-            </div>
-          </li>
-          <li class="note" id="upstream">
-            <time datetime="2026-01-31">31 Jan 2026</time>
-            <div class="note-body">
-              <p><b>News about e-matches</b> In a review call the people building the boards heard for the first time that e-matches might be phased out in the long run.</p>
-              <p class="note-links">See <a href="#liquids-advice">A long call</a> (2 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="open">
-            <time datetime="2026-01-27">27 Jan 2026</time>
-            <div class="note-body">
-              <p><b>Publishing the stack</b> I asked whether we should publish the whole stack. The answer was that the team is open source and half the point is learning, so we published it.</p>
-              <p class="note-links">See <a href="#build-sessions">Build sessions</a> (22 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="through-their-hands">
-            <time datetime="2026-01-21">21 Jan 2026</time>
-            <div class="note-body">
-              <p><b>First schematic sessions</b> In the first schematic sessions people imported parts and drew schematics while I sat beside them, then I cleaned up and did most of the routing. That night I realised the boards had only been a primer. People could now import a part, wire a schematic and route at a basic level, and anything more would come from their own projects.</p>
-              <p class="note-links">See <a href="#meeting-zero">Electronics&#x27; first meeting</a> (29–30 Sep 2026), <a href="#build-sessions">Build sessions</a> (22 Nov 2026)</p>
+              <p><b>A log of design choices</b> Before the Rev 1 boards were ordered, the team asked that every design choice be explainable five years on to a competition judge with little PCB knowledge. I took that as two requests. One is a build log that explains each choice, such as why the power board and the pyro board became two boards. The other is a manual that lets later years explain each part and use the boards. I had kept notes on the design choices as we made them, so I agreed to collate them. Ogma 2&#x27;s repository, opened on 3 September, keeps a decisions file with one row for each decision.</p>
+              <p class="note-links">See <a href="#standing-rules">A standing-rules file</a> (23 Nov 2026)</p>
             </div>
           </li>
           <li class="note" id="ten-flights">
             <time datetime="2026-01-18">18 Jan 2026</time>
             <div class="note-body">
-              <p><b>The ten-flight rule</b> Under the insurance we flew with, a student-built computer needs ten successful flights before it can be in charge of deployment or active control. A bought computer stayed in charge, and our airbrake board took an enable line from it.</p>
-              <p class="note-links">See <a href="#what-euroc-set">EuRoC architecture</a> (18–20 Nov 2026)</p>
+              <p><b>The ten-flight rule</b> The insurer that Mach-26 flies under wants ten successful flights from a student-built flight computer. Until then it may not be the main computer for deployment, or run experimental control such as airbrakes or canards. Tripoli, another launch body, has different rules, which were still to be checked. Rev 1 could not be the main recovery computer at Mach-26, so it flew to log data beside a bought one. Rev 1 has one flight that returned data, on 15 August.</p>
+              <p class="note-links">See <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026)</p>
             </div>
           </li>
-          <li class="note" id="payload-no-team">
-            <time datetime="2025-12-30">Dec 2025</time>
-            <div class="note-body">
-              <p><b>Starting the payload</b> There was no payload team and no payload, and the arrangement was that if I built one, a team would form around it. A scintillator sponsor came through, and two cubes arrived on 30 December. I posted updates in the channel most members actually read.</p>
-              <p class="note-links">See <a href="#board-sponsor">A board sponsor</a> (Mar 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="one-board-one-person">
+          <li class="note" id="one-board-each">
             <time datetime="2025-12-22">22 Dec 2025</time>
             <div class="note-body">
-              <p><b>First standup</b> At the first standup, recorded for anyone away, each board got its own repository and one person. Everyone else went on firmware, and a board that wasn&#x27;t delivered would move to someone else. That evening someone not yet on the team asked to join, and I gave them the core board I&#x27;d planned to keep.</p>
-              <p class="note-links">See <a href="#names-against-boards">First avionics session</a> (19 Nov 2026)</p>
+              <p><b>One board each</b> Rev 1&#x27;s first architecture was four boards on a CAN bus. Each had its own microcontroller so that one board could fail without taking the others down. I gave each board one person and its own repository. People without a board would write the firmware for all of them. By the end of January everyone had drawn their schematic. One teammate owned their board&#x27;s layout entirely, and I laid out or redid most of the others. At the time I thought that was not a bad conversion. Once everyone said they were done, I took the boards back and redid nearly all of them to bring them up to spec before posting them for review.</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026), <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026)</p>
             </div>
           </li>
-          <li class="note" id="four-boards">
-            <time datetime="2025-12-13">13 Dec 2025</time>
-            <div class="note-body">
-              <p><b>Four boards on a bus</b> The first architecture had four boards on a CAN bus, each with its own microcontroller and an Irish name (core, comms, power and recovery, airbrakes), with a muon detector as the payload. The comms board doubled as the payload&#x27;s radio.</p>
-              <p class="note-links">See <a href="#modular-defended">Second review</a> (25 Feb 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov–4 Dec 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="first-meeting">
+          <li class="note" id="hardware-and-firmware">
             <time datetime="2025-12-02">2 Dec 2025</time>
             <div class="note-body">
-              <p><b>The first flight computer meeting</b> There was research on other teams&#x27; computers, but no parts or boards yet. That night I drafted a plan where a small core owned the boards and everyone else upskilled, then threw it out because it shut most people out. I split the team into hardware and firmware instead so everyone could contribute, and I was asked to lead the engineering and the upskilling.</p>
-              <p class="note-links">See <a href="#hardware-mine">Handing over the code</a> (30 Apr 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="competitions-first">
-            <time datetime="2025-11-19">19 Nov 2025</time>
-            <div class="note-body">
-              <p><b>Signing up for competitions</b> At the all-hands people signed up for the competitions they wanted to work on rather than for what they wanted to learn, and each competition team then divided itself into disciplines.</p>
-              <p class="note-links">See <a href="#discipline-ceiling">Team size</a> (30–31 Oct 2026), <a href="#system-teams">Towards system teams</a> (8–11 Nov 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="departments-on-paper">
-            <time datetime="2025-09-28">28 Sep 2025</time>
-            <div class="note-body">
-              <p><b>Departments</b> Teams were held back until the competition rules came out, and members were placed in one or two departments instead, each led by whoever had the most relevant experience. I was put in Avionics and Payload. None of the departments met that year.</p>
-              <p class="note-links">See <a href="#whiteboard">The whiteboard</a> (14 Aug 2026), <a href="#meeting-zero">Electronics&#x27; first meeting</a> (29–30 Sep 2026)</p>
-            </div>
-          </li>
-          <li class="note" id="joining">
-            <time datetime="2025-09-10">Sep 2025</time>
-            <div class="note-body">
-              <p><b>Joining</b> I joined at the clubs and societies fair. Nobody on the team was designing PCBs, which is what I do. That autumn about sixty of us built our own L1 rockets to get certified.</p>
+              <p><b>Splitting the flight computer team</b> About twenty people had signed up for the flight computer team and seven came to the meeting. I expected the team to come down to a handful of contributors anyway. My first plan was an on-ramp workshop for the committed few, with tutorials for everyone else to follow in their spare time. Later that night I saw that this left most people permanently upskilling. The team could split into hardware and firmware at once. The people not designing boards could then write the flight computer&#x27;s firmware on development kits while the boards were drawn. I sent that plan round and was asked to lead the engineering and upskilling. Firmware has kept its own track and its own meeting since.</p>
+              <p class="note-links">See <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026), <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026)</p>
             </div>
           </li>
         </ol>
