@@ -32,6 +32,10 @@
   margin: 0;
 }
 
+.logbook-page .note p + p {
+  margin-top: 10px;
+}
+
 .logbook-page .note b {
   font-weight: 700;
 }
