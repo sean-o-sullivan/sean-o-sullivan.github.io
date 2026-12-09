@@ -10,7 +10,6 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../static/styles.css?v=9">
   <link rel="stylesheet" href="../../static/project-page.css?v=50">
-  <script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
   <script defer src="/static/js/progressive-images.js?v=1"></script>
 </head>
 <body class="project-page verifyme-page">
@@ -424,7 +423,7 @@
       const loadingStatus = document.getElementById('loading-status');
 
       try {
-        const response = await fetch('plot.html', { cache: 'no-store' });
+        const response = await fetch('plot.html');
 
         if (!response.ok) {
           throw new Error(`HTTP error: ${response.status}`);
@@ -446,13 +445,36 @@
       }
     }
 
-    if (window.Plotly) {
-      document.addEventListener('DOMContentLoaded', loadPlot);
-    } else {
+    // Plotly is self-hosted and only loaded once the plot is near the screen,
+    // so the page never waits on it (or on a third-party CDN) to show the text.
+    let plotStarted = false;
+    function startPlot() {
+      if (plotStarted) return;
+      plotStarted = true;
+      if (window.Plotly) {
+        loadPlot();
+        return;
+      }
       const plotlyScript = document.createElement('script');
-      plotlyScript.src = 'https://cdn.plot.ly/plotly-2.35.0.min.js';
+      plotlyScript.src = '/static/vendor/plotly-3.7.0.min.js';
       plotlyScript.onload = loadPlot;
+      plotlyScript.onerror = () => {
+        document.getElementById('loading-status').textContent = 'The plot could not be loaded.';
+      };
       document.head.appendChild(plotlyScript);
+    }
+
+    const plotTarget = document.getElementById('plot-content');
+    if (plotTarget && 'IntersectionObserver' in window) {
+      const plotObserver = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          plotObserver.disconnect();
+          startPlot();
+        }
+      }, { rootMargin: '1200px 0px' });
+      plotObserver.observe(plotTarget);
+    } else {
+      window.addEventListener('load', startPlot);
     }
 
     window.addEventListener('resize', resizePlot, { passive: true });
