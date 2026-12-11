@@ -224,7 +224,7 @@ html[data-theme="dark"] .watr-page {
 .watr-page .watr-end {
   width: min(100%, calc(var(--project-width) + (2 * var(--project-gutter))));
   margin: 0 auto;
-  padding: clamp(28px, 6vh, 64px) var(--project-gutter) clamp(56px, 10vh, 112px);
+  padding: clamp(140px, 45vh, 420px) var(--project-gutter) clamp(56px, 10vh, 112px);
 }
 .watr-page .watr-end figure {
   max-width: 600px;
