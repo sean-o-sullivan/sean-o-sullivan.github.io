@@ -62,6 +62,11 @@
   const TOUCH_GAP = 250;        // ms; touch samples thin out while the page scrolls
   const TOUCH_SPAN = 650;       // px; a short screen side this long draws at full size
   const TOUCH_UNIT_MIN = 0.55;  // smallest drawing scale (CSS px per solver px)
+  // A finger's water is calmer than the mouse's: it is stirred at half the
+  // finger's speed, sheds fewer eddies and loses its fine ripples sooner, so
+  // a small screen shows a few slow glints instead of a scatter of quick ones.
+  const TOUCH_PACE = 0.5;
+  const TOUCH_WATER = { sheddingLift: 0.15, confinement: 0.1, surfaceViscosity: 450, surfaceDamping: 14 };
   const TOUCH_LIFTED = 'input, select, textarea, video, audio, iframe, [contenteditable], ' +
     '.image-lightbox';
 
@@ -641,7 +646,7 @@ void main() {
     if (!field || next.w !== size.w || next.h !== size.h) {
       size = next;
       unit = unitFor(size);
-      field = Field.create(size.w / unit, size.h / unit);
+      field = Field.create(size.w / unit, size.h / unit, mode === 'touch' ? TOUCH_WATER : {});
       scroll = { x: globalThis.scrollX || 0, y: globalThis.scrollY || 0 };
     }
     return field;
@@ -659,7 +664,8 @@ void main() {
 
   // One sample of the stick (CSS px in the viewport) into the current stroke.
   // On a smaller drawing scale the path is longer in solver px but keeps its
-  // speed, so the wake is the mouse's wake drawn smaller, not a stronger one.
+  // speed (a finger's at TOUCH_PACE), so the wake is drawn smaller, not
+  // made stronger.
   const sample = (x, y, t, gap) => {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(t)) return;
     const p = { x: x / unit, y: y / unit, t };
@@ -671,7 +677,8 @@ void main() {
     const dx = p.x - last.x, dy = p.y - last.y;
     if (dx * dx + dy * dy < 0.25 || p.t === last.t) return;
     if (pending.length >= MAX_POINTS) pending.shift();
-    pending.push([last.x, last.y, p.x, p.y, (p.t - last.t) / 1000 / unit]);
+    const pace = mode === 'touch' ? TOUCH_PACE : 1;
+    pending.push([last.x, last.y, p.x, p.y, (p.t - last.t) / 1000 / unit / pace]);
     last = p;
   };
 

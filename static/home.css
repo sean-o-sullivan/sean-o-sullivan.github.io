@@ -418,22 +418,6 @@
   row-gap: clamp(52px, 6vw, 82px);
 }
 
-.portfolio-introduction {
-  grid-column: 1 / -1;
-  text-align: center;
-}
-
-.portfolio-intro-personal {
-  margin: 0;
-  font-size: 16px;
-}
-
-.portfolio-intro {
-  margin: 12px 0 0;
-  color: var(--theme-muted);
-  text-align: center;
-}
-
 .project-column,
 .tooling-column,
 .other-work {
@@ -841,16 +825,6 @@
 }
 
 @media (max-width: 680px) {
-  /* The two centred lines under the intro wrap on a phone. A narrower measure
-   * and balanced lines keep them from leaving a word or two on a last line. */
-  .portfolio-intro-personal,
-  .portfolio-intro {
-    max-width: 36ch;
-    margin-left: auto;
-    margin-right: auto;
-    text-wrap: balance;
-  }
-
   .home-page {
     --side-padding: clamp(18px, 6vw, 28px);
   }
