@@ -25,7 +25,7 @@
   display: none;
 }
 
-@media (prefers-reduced-motion: reduce), (hover: none), (pointer: coarse) {
+@media (prefers-reduced-motion: reduce) {
   .cursor-wake,
   .cursor-wake-light {
     display: none;

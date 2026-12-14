@@ -1,8 +1,8 @@
 // Shared fluid wake for the homepage and portfolio pages.
 //
-// The mouse is a moving obstacle in a low-resolution incompressible flow
-// with a free surface (fluid-field.js). The water is shown in two
-// independent layers:
+// The mouse, or a finger sliding across a touch screen, is a moving obstacle
+// in a low-resolution incompressible flow with a free surface
+// (fluid-field.js). The water is shown in two independent layers:
 //
 // 1. The page beneath. Chromium can run an SVG filter as a backdrop-filter,
 //    so the real rendered page is displaced by a map built from the field
@@ -16,6 +16,13 @@
 //    eddy cores, a bump ahead of the stick, and the waves they radiate)
 //    would mirror a light into view. Without WebGL2 this layer is absent.
 //
+// On a touch screen a tap never stirs: a finger has to slide clearly before
+// the water moves, so tapping into a writeup changes nothing on the page.
+// The finger's water stays on the glass while the page scrolls beneath it,
+// and its wake is a scale model of the mouse's: the solver sees the stroke
+// at its true speed over a larger area, and the result is drawn smaller, to
+// suit a phone. A mouse's water rides on the page, at full size.
+//
 // Everything is pointer-transparent and aria-hidden. The loop stops as soon
 // as the water is still.
 (() => {
@@ -26,7 +33,6 @@
 
   const NS = 'http://www.w3.org/2000/svg';
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
   const supports = (property, value) => {
     try { return CSS.supports(property, value); } catch (error) { return false; }
   };
@@ -51,13 +57,23 @@
   const REFRACTION = 2.25;      // px offset per unit surface slope
   const FLOW_RESPONSE = 0.045;   // s; keep slow, pixel-quantised movement continuous
   const BLUR_RELEASE = 0.24;     // s; clear the text before the current settles
+  // Touch screens.
+  const TOUCH_SLOP = 10;        // px a finger slides before it stirs; a tap moves less
+  const TOUCH_GAP = 250;        // ms; touch samples thin out while the page scrolls
+  const TOUCH_SPAN = 650;       // px; a short screen side this long draws at full size
+  const TOUCH_UNIT_MIN = 0.55;  // smallest drawing scale (CSS px per solver px)
+  const TOUCH_LIFTED = 'input, select, textarea, video, audio, iframe, [contenteditable], ' +
+    '.image-lightbox';
 
   const clamp = (value, min, max) => value < min ? min : value > max ? max : value;
   const smooth = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 
   let enabled = false;
   let field = null;
-  let size = { w: 0, h: 0 };
+  let size = { w: 0, h: 0 };    // viewport, CSS px
+  let mode = 'mouse';           // input of the current water: 'mouse' or 'touch'
+  let unit = 1;                 // CSS px per solver px (1 for the mouse)
+  let touch = null;             // the finger being followed
   let raf = 0;
   let lastNow = 0;
   let blurIdle = 0;
@@ -67,10 +83,15 @@
   let layers = null;            // created on first stroke
 
   const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  // A phone's visible height changes as its toolbars slide away; a fixed
+  // layer follows the visible height, so touch water does too.
   const viewport = () => ({
     w: Math.max(1, document.documentElement.clientWidth || window.innerWidth || 1),
-    h: Math.max(1, document.documentElement.clientHeight || window.innerHeight || 1)
+    h: Math.max(1, (mode === 'touch' && window.innerHeight) ||
+      document.documentElement.clientHeight || window.innerHeight || 1)
   });
+  const unitFor = view => mode === 'touch' ?
+    clamp(Math.min(view.w, view.h) / TOUCH_SPAN, TOUCH_UNIT_MIN, 1) : 1;
 
   // Page offsets on the solver grid, shared by layers. The surface height
   // itself (px) is the solver's free surface: dimples in eddy cores, a bump
@@ -92,6 +113,7 @@
     const { height, offset } = surface;
     const elapsed = clamp(dt, 1 / 240, 1 / 30);
     const flowBlend = 1 - Math.exp(-elapsed / FLOW_RESPONSE);
+    const edgeStill = mode === 'touch' ? 4 : 0;   // cells
     const u = out.u, v = out.v, curl = out.curl;
     const inv = 0.5 / h;
     for (let j = 0; j < ny; j++) {
@@ -104,20 +126,25 @@
         const gx = (height[j * nx + ip] - height[j * nx + im]) * inv;
         const gy = (height[jp * nx + i] - height[jm * nx + i]) * inv;
         // Sub-linear in speed so a slow stroke is still visible and a fast
-        // sweep does not tear the text apart.
-        const speed = Math.sqrt(u[c] * u[c] + v[c] * v[c]);
+        // sweep does not tear the text apart. Current in CSS px/s.
+        const cu = u[c] * unit, cv = v[c] * unit;
+        const speed = Math.sqrt(cu * cu + cv * cv);
         // Below ~10 px/s the water is treated as still (no far-field drift).
         const drag = speed > 1e-3 ?
           FLOW_DRAG * Math.pow(speed, 0.6) / speed * smooth((speed - 6) / 30) : 0;
-        let dx = drag * u[c] + REFRACTION * gx;
-        let dy = drag * v[c] + REFRACTION * gy;
+        // Refraction scales with the drawing, like the waves that cause it.
+        let dx = drag * cu + REFRACTION * unit * gx;
+        let dy = drag * cv + REFRACTION * unit * gy;
         const m = Math.sqrt(dx * dx + dy * dy);
         if (m > 1e-6) {
           const k = DISPLACE_MAX * Math.tanh(m / DISPLACE_MAX) / m;
           dx *= k; dy *= k;
         }
-        // Fade at the viewport edge so nothing is sampled from outside it.
-        const edge = smooth(Math.min(i + 0.5, nx - i - 0.5, j + 0.5, ny - j - 0.5) / 2);
+        // Fade at the viewport edge so nothing is sampled from outside it. A
+        // finger's wake reaches the edge of a narrow screen often, so its
+        // outermost block is kept still (otherwise the blurred map still
+        // bends the edge pixels and they show a thin coloured line).
+        const edge = smooth((Math.min(i + 0.5, nx - i - 0.5, j + 0.5, ny - j - 0.5) - edgeStill) / 2);
         offset[c * 3] += flowBlend * (dx * edge - offset[c * 3]);
         offset[c * 3 + 1] += flowBlend * (dy * edge - offset[c * 3 + 1]);
         // Softening hides whole-pixel steps in the displaced image and adds
@@ -272,9 +299,10 @@
     return {
       nodes: [svg, surface],
       draw(f, water) {
-        const { nx, ny, h } = f;
+        const { nx, ny } = f;
+        const h = f.h * unit;   // cell, CSS px
         const { w: vw, h: vh } = size;
-        const key = `${vw}x${vh}`;
+        const key = `${vw}x${vh}x${h}`;
         if (key !== region) {
           region = key;
           filter.setAttribute('x', '0');
@@ -416,8 +444,10 @@ void main() {
     norm += c;
   }
   vec3 g = gain.x * sum / norm;
+  // Nothing beyond the solved water (a phone's view can outgrow it briefly).
+  float inside = step(px.x, extent.x) * step(px.y, extent.y);
   // Premultiplied: colour never exceeds alpha.
-  colour = vec4(g, max(g.r, max(g.g, g.b)) + s);
+  colour = inside * vec4(g, max(g.r, max(g.g, g.b)) + s);
 }`;
 
   const createLight = () => {
@@ -475,15 +505,16 @@ void main() {
       nodes: [canvas],
       draw(f, water) {
         if (lost || gl.isContextLost()) { canvas.hidden = true; return; }
-        const { nx, ny, h } = f;
+        const { nx, ny } = f;
+        const h = f.h * unit;   // cell, CSS px
         const scale = Math.min(globalThis.devicePixelRatio || 1, 1.5);
         const cw = Math.max(1, Math.round(size.w * scale));
         const ch = Math.max(1, Math.round(size.h * scale));
         if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
         const cells = nx * ny;
         if (!data || data.length !== cells) data = new Float32Array(cells);
-        // Surface height in px, so half-float storage cannot overflow.
-        for (let c = 0; c < cells; c++) data[c] = water.height[c];
+        // Surface height in CSS px, so half-float storage cannot overflow.
+        for (let c = 0; c < cells; c++) data[c] = water.height[c] * unit;
         gl.viewport(0, 0, cw, ch);
         gl.useProgram(program);
         gl.activeTexture(gl.TEXTURE0);
@@ -568,8 +599,12 @@ void main() {
     const dt = lastNow ? (now - lastNow) / 1000 : 1 / 60;
     lastNow = now;
     const sx = globalThis.scrollX || 0, sy = globalThis.scrollY || 0;
-    field.translate(sx - scroll.x, sy - scroll.y);
-    if (sx !== scroll.x || sy !== scroll.y) surface = null;
+    // A mouse's water rides on the page. A finger's stays on the glass while
+    // the page scrolls beneath it.
+    if (mode === 'mouse') {
+      field.translate((sx - scroll.x) / unit, (sy - scroll.y) / unit);
+      if (sx !== scroll.x || sy !== scroll.y) surface = null;
+    }
     scroll = { x: sx, y: sy };
     clock += Math.max(0, dt);
     if (pending.length) {
@@ -605,10 +640,39 @@ void main() {
     const next = measured || (measured = viewport());
     if (!field || next.w !== size.w || next.h !== size.h) {
       size = next;
-      field = Field.create(size.w, size.h);
+      unit = unitFor(size);
+      field = Field.create(size.w / unit, size.h / unit);
       scroll = { x: globalThis.scrollX || 0, y: globalThis.scrollY || 0 };
     }
     return field;
+  };
+
+  // Mouse and finger water behave differently (on the page or on the glass,
+  // full size or small), so switching input starts from still water.
+  const setMode = next => {
+    if (next === mode) return;
+    reset();
+    mode = next;
+    field = null;
+    measured = null;
+  };
+
+  // One sample of the stick (CSS px in the viewport) into the current stroke.
+  // On a smaller drawing scale the path is longer in solver px but keeps its
+  // speed, so the wake is the mouse's wake drawn smaller, not a stronger one.
+  const sample = (x, y, t, gap) => {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(t)) return;
+    const p = { x: x / unit, y: y / unit, t };
+    if (!last || p.t - last.t > gap || p.t < last.t) {
+      if (!last || p.t - last.t > gap) field.lift();
+      last = p;
+      return;
+    }
+    const dx = p.x - last.x, dy = p.y - last.y;
+    if (dx * dx + dy * dy < 0.25 || p.t === last.t) return;
+    if (pending.length >= MAX_POINTS) pending.shift();
+    pending.push([last.x, last.y, p.x, p.y, (p.t - last.t) / 1000 / unit]);
+    last = p;
   };
 
   const move = event => {
@@ -620,26 +684,62 @@ void main() {
     }
     const samples = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [];
     const points = samples.length ? samples : [event];
+    setMode('mouse');
     ensureField();
     for (let k = Math.max(0, points.length - MAX_POINTS); k < points.length; k++) {
       const e = points[k];
-      const p = { x: e.clientX, y: e.clientY, t: e.timeStamp };
-      if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.t)) continue;
-      if (!last || p.t - last.t > STROKE_GAP || p.t < last.t) {
-        if (!last || p.t - last.t > STROKE_GAP) field.lift();
-        last = p;
-        continue;
-      }
-      const dx = p.x - last.x, dy = p.y - last.y;
-      if (dx * dx + dy * dy < 0.25 || p.t === last.t) continue;
-      if (pending.length >= MAX_POINTS) pending.shift();
-      pending.push([last.x, last.y, p.x, p.y, (p.t - last.t) / 1000]);
-      last = p;
+      sample(e.clientX, e.clientY, e.timeStamp, STROKE_GAP);
     }
     if (pending.length) wake();
   };
 
+  const endTouch = () => {
+    touch = null;
+    endStroke();
+  };
+
+  // A finger is followed only once it has slid clearly from where it was
+  // first seen, so a tap (and the click it becomes) never changes the page.
+  // One finger only; pinches, a zoomed page and media controls are left alone.
+  const touchMove = event => {
+    const zoomed = globalThis.visualViewport && globalThis.visualViewport.scale > 1.01;
+    if (document.hidden || zoomed || !event.touches || event.touches.length !== 1) {
+      endTouch();
+      return;
+    }
+    const finger = event.touches[0];
+    if (!touch || touch.id !== finger.identifier) {
+      endStroke();
+      const target = finger.target || event.target;
+      touch = {
+        id: finger.identifier, x: finger.clientX, y: finger.clientY, sliding: false,
+        live: !(target && target.closest && target.closest(TOUCH_LIFTED))
+      };
+      return;
+    }
+    if (!touch.live) return;
+    if (!touch.sliding) {
+      const dx = finger.clientX - touch.x, dy = finger.clientY - touch.y;
+      if (dx * dx + dy * dy < TOUCH_SLOP * TOUCH_SLOP) return;
+      touch.sliding = true;
+    }
+    setMode('touch');
+    ensureField();
+    sample(finger.clientX, finger.clientY, event.timeStamp, TOUCH_GAP);
+    if (pending.length) wake();
+  };
+
   const onResize = () => {
+    // A phone resizes as its toolbars slide away mid-scroll; keep the water
+    // unless the width changed.
+    if (field && mode === 'touch') {
+      const next = viewport();
+      if (next.w === size.w) {
+        size = next;
+        measured = next;
+        return;
+      }
+    }
     reset();
     field = null;
     measured = null;
@@ -649,14 +749,18 @@ void main() {
     if (document.hidden) reset();
   };
 
+  const TOUCH_EVENTS = [['touchmove', touchMove], ['touchend', endTouch], ['touchcancel', endTouch]];
   const sync = () => {
-    const next = !reducedMotion.matches && finePointer.matches && (refracts || !!globalThis.WebGL2RenderingContext);
+    const next = !reducedMotion.matches && (refracts || !!globalThis.WebGL2RenderingContext);
     if (next === enabled) return;
     enabled = next;
     if (enabled) {
       window.addEventListener('pointermove', move, { passive: true });
+      for (const [type, handler] of TOUCH_EVENTS) window.addEventListener(type, handler, { passive: true });
     } else {
       window.removeEventListener('pointermove', move);
+      for (const [type, handler] of TOUCH_EVENTS) window.removeEventListener(type, handler);
+      touch = null;
       reset();
     }
   };
@@ -666,7 +770,6 @@ void main() {
     else if (target.addListener) target.addListener(handler);
   };
   listen(reducedMotion, 'change', sync);
-  listen(finePointer, 'change', sync);
   window.addEventListener('resize', onResize);
   window.addEventListener('blur', endStroke);
   window.addEventListener('pagehide', reset);

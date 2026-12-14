@@ -161,6 +161,17 @@ function setup({ reduced = false, fine = true, chromium = true, backdrop = true,
     pending.forEach(fn => fn(clock));
     return pending.length;
   };
+  // One finger on a touch screen, sliding through `points` ([x, y] pairs).
+  const slide = (points, { id = 1, target = { closest: () => null }, fingers = 1, tickEvery = 2 } = {}) => {
+    points.forEach(([x, y], k) => {
+      clock += 8;
+      const finger = { identifier: id, clientX: x, clientY: y, target };
+      const touches = Array.from({ length: fingers }, (_, n) => n ? { ...finger, identifier: id + n } : finger);
+      context.dispatch('touchmove', { touches, timeStamp: clock, target });
+      if (k % tickEvery) tick(8);
+    });
+  };
+  const lift = () => context.dispatch('touchend', { touches: [], timeStamp: clock });
   const sweep = (x0, x1, y = 400, steps = 40) => {
     for (let k = 0; k <= steps; k++) {
       move(x0 + (x1 - x0) * k / steps, y);
@@ -174,7 +185,7 @@ function setup({ reduced = false, fine = true, chromium = true, backdrop = true,
   };
   const nodes = () => body.all(() => true);
   const visible = () => body.children.filter(node => !node.hidden && node.tagName !== 'svg');
-  return { context, document, body, root, motion, pointer, frames, move, tick, sweep, settle,
+  return { context, document, body, root, motion, pointer, frames, move, slide, lift, tick, sweep, settle,
   nodes, visible, contexts, glLog, advance: ms => { clock += ms; } };
 }
 
@@ -200,14 +211,108 @@ test('sparse slow pointer samples do not flash the surface between frames', t =>
   assert.ok(changes / magnitude < 0.3, `relative frame variation ${changes / magnitude}`);
 });
 
-test('no listener for reduced motion, touch-only devices or browsers without either layer', () => {
-  for (const options of [{ reduced: true }, { fine: false }, { backdrop: false, webgl: false }]) {
+test('no listener for reduced motion or browsers without either layer', () => {
+  for (const options of [{ reduced: true }, { backdrop: false, webgl: false }]) {
     const page = setup(options);
-    assert.equal(page.context.has('pointermove'), false, JSON.stringify(options));
+    for (const type of ['pointermove', 'touchmove', 'touchend']) {
+      assert.equal(page.context.has(type), false, `${type} ${JSON.stringify(options)}`);
+    }
     page.move(10, 10);
     page.move(400, 10);
+    page.slide([[100, 600], [100, 500], [100, 400], [100, 300]]);
     assert.equal(page.frames.size, 0);
     assert.equal(page.nodes().length, 0);
+  }
+});
+
+// A phone: no fine pointer, 390 x 844 CSS px.
+const phone = (options = {}) => setup({ fine: false, width: 390, height: 844, ...options });
+const column = (x, y0, y1, steps = 30) =>
+  Array.from({ length: steps + 1 }, (_, k) => [x, y0 + (y1 - y0) * k / steps]);
+
+test('touch screens listen passively, and never to touchstart', () => {
+  const page = phone();
+  for (const type of ['touchmove', 'touchend', 'touchcancel']) {
+    const [listener] = page.context.listeners.get(type) || [];
+    assert.ok(listener, type);
+    assert.equal(listener.options.passive, true, type);
+  }
+  assert.equal(page.context.has('touchstart'), false);
+});
+
+test('a tap never stirs, so tapping into a writeup changes nothing on the page', () => {
+  const page = phone();
+  // A finger wobbling a few pixels before it lifts.
+  page.slide([[200, 400], [203, 402], [206, 405], [204, 407]]);
+  page.lift();
+  page.tick();
+  assert.equal(page.frames.size, 0);
+  assert.equal(page.nodes().length, 0, 'no layer is even created');
+});
+
+test('a sliding finger stirs a wake drawn smaller than the mouse draws it', () => {
+  const span = page => Math.min(...page.nodes()
+    .filter(node => node.tagName === 'feFlood' && node.getAttribute('result') !== 'still' &&
+      Number(node.getAttribute('x')) >= 0)
+    .map(node => Number(node.getAttribute('width'))));
+  const finger = phone();
+  finger.slide(column(200, 700, 200));
+  finger.tick();
+  assert.equal(finger.frames.size, 1, 'the slide stirs the water');
+  assert.ok(finger.visible().length > 0);
+  const mouse = phone({ fine: true });
+  for (const [x, y] of column(200, 700, 200)) { mouse.move(x, y); mouse.tick(8); }
+  mouse.tick();
+  assert.ok(span(finger) < span(mouse), `finger cells ${span(finger)}px, mouse ${span(mouse)}px`);
+});
+
+test('a finger\'s water stays on the glass while the page scrolls beneath it', () => {
+  const page = phone();
+  page.slide(column(200, 700, 200));
+  page.lift();
+  page.tick();
+  // A long flick that would carry a mouse's wake right off the screen.
+  page.context.scrollY = 3000;
+  page.tick();
+  assert.equal(page.frames.size, 1, 'the water keeps moving');
+  assert.ok(page.visible().length > 0);
+});
+
+test('a phone\'s toolbars sliding away keep the water; turning the phone clears it', () => {
+  const page = phone();
+  page.slide(column(200, 700, 200));
+  page.context.innerHeight = 900;
+  page.context.dispatch('resize');
+  page.tick();
+  assert.equal(page.frames.size, 1, 'height change only');
+  assert.ok(page.visible().length > 0);
+  page.root.clientWidth = 844;
+  page.context.innerWidth = 844;
+  page.context.innerHeight = 390;
+  page.context.dispatch('resize');
+  page.tick();
+  assert.equal(page.frames.size, 0);
+  assert.deepEqual(page.visible(), []);
+});
+
+test('a slide that starts on a link still stirs; pinches, zoom and media controls do not', () => {
+  const link = { closest: selector => selector.startsWith('a,') ? {} : null };
+  const page = phone();
+  page.slide(column(200, 700, 200), { target: link });
+  assert.equal(page.frames.size, 1, 'dragging over a link is a scroll, not a tap');
+
+  const media = { closest: selector => selector.includes('video') ? {} : null };
+  for (const [label, options, before] of [
+    ['pinch', { fingers: 2 }],
+    ['media', { target: media }],
+    ['zoomed', {}, page => { page.context.visualViewport = { scale: 2 }; }]
+  ]) {
+    const other = phone();
+    if (before) before(other);
+    other.slide(column(200, 700, 200), options);
+    other.tick();
+    assert.equal(other.frames.size, 0, label);
+    assert.equal(other.nodes().length, 0, label);
   }
 });
 
@@ -233,7 +338,7 @@ test('passive, never intercepts input, and adds only hidden decorative layers', 
   }
 });
 
-test('touch, pen, pressed buttons (selection), controls and hidden tabs do not stir', () => {
+test('touch and pen pointer events, pressed buttons (selection), controls and hidden tabs do not stir', () => {
   const page = setup();
   const strokes = [
     { pointerType: 'touch' },

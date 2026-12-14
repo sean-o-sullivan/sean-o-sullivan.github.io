@@ -5,14 +5,14 @@ const loadProjectWake = async () => {
     await new Promise((resolve, reject) => {
         const stylesheet = document.createElement('link');
         stylesheet.rel = 'stylesheet';
-        stylesheet.href = '/static/cursor-wake.css?v=1';
+        stylesheet.href = '/static/cursor-wake.css?v=2';
         stylesheet.addEventListener('load', resolve, { once: true });
         stylesheet.addEventListener('error', reject, { once: true });
         document.head.append(stylesheet);
     });
 
     // Use the homepage's exact renderer and tuning, in dependency order.
-    for (const src of ['/static/js/fluid-field.js?v=3', '/static/js/cursor-ripple.js?v=6']) {
+    for (const src of ['/static/js/fluid-field.js?v=3', '/static/js/cursor-ripple.js?v=7']) {
         await new Promise((resolve, reject) => {
             const script = document.createElement('script');
             script.src = src;

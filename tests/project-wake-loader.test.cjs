@@ -30,7 +30,7 @@ for (const pathname of ['/projects/mu/', '/projects/ogma/', '/tooling/twister/']
         const finished = load();
         assert.equal(appended.length, 1);
         assert.equal(appended[0].rel, 'stylesheet');
-        assert.equal(appended[0].href, '/static/cursor-wake.css?v=1');
+        assert.equal(appended[0].href, '/static/cursor-wake.css?v=2');
         assert.ok(homepage.includes(`href="${appended[0].href}"`));
         appended[0].events.load();
         await Promise.resolve();
@@ -39,7 +39,7 @@ for (const pathname of ['/projects/mu/', '/projects/ogma/', '/tooling/twister/']
         appended[1].events.load();
         await Promise.resolve();
         assert.equal(appended.length, 3);
-        assert.equal(appended[2].src, '/static/js/cursor-ripple.js?v=6');
+        assert.equal(appended[2].src, '/static/js/cursor-ripple.js?v=7');
         for (const element of appended.slice(1)) assert.ok(homepage.includes(`src="${element.src}"`));
         appended[2].events.load();
         await finished;
