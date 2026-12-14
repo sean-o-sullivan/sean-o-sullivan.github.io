@@ -62,11 +62,9 @@
   const TOUCH_GAP = 250;        // ms; touch samples thin out while the page scrolls
   const TOUCH_SPAN = 650;       // px; a short screen side this long draws at full size
   const TOUCH_UNIT_MIN = 0.55;  // smallest drawing scale (CSS px per solver px)
-  // A finger's water is calmer than the mouse's: it is stirred at half the
-  // finger's speed, sheds fewer eddies and loses its fine ripples sooner, so
-  // a small screen shows a few slow glints instead of a scatter of quick ones.
-  const TOUCH_PACE = 0.5;
-  const TOUCH_WATER = { sheddingLift: 0.15, confinement: 0.1, surfaceViscosity: 450, surfaceDamping: 14 };
+  // A finger's glints follow the surface through this time constant, so on a
+  // phone they glide instead of flickering. The water itself is the mouse's.
+  const TOUCH_GLINT_TIME = 0.1; // s
   const TOUCH_LIFTED = 'input, select, textarea, video, audio, iframe, [contenteditable], ' +
     '.image-lightbox';
 
@@ -472,6 +470,7 @@ void main() {
     if (!gl) return null;
 
     let program, texture, buffer, uniforms, data, texSize = '';
+    let fresh = true;             // no glints shown since the layer was hidden
     let lost = false;
 
     const compile = () => {
@@ -508,7 +507,7 @@ void main() {
 
     const light = {
       nodes: [canvas],
-      draw(f, water) {
+      draw(f, water, dt) {
         if (lost || gl.isContextLost()) { canvas.hidden = true; return; }
         const { nx, ny } = f;
         const h = f.h * unit;   // cell, CSS px
@@ -517,9 +516,14 @@ void main() {
         const ch = Math.max(1, Math.round(size.h * scale));
         if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
         const cells = nx * ny;
-        if (!data || data.length !== cells) data = new Float32Array(cells);
-        // Surface height in CSS px, so half-float storage cannot overflow.
-        for (let c = 0; c < cells; c++) data[c] = water.height[c] * unit;
+        if (!data || data.length !== cells) { data = new Float32Array(cells); fresh = true; }
+        // Surface height in CSS px, so half-float storage cannot overflow. A
+        // glint is a narrow window on the slope, so quick ripples make it
+        // blink; on a phone the heights it sees are eased over TOUCH_GLINT_TIME.
+        const ease = mode === 'touch' && !fresh ?
+          1 - Math.exp(-clamp(dt, 1 / 240, 1 / 30) / TOUCH_GLINT_TIME) : 1;
+        for (let c = 0; c < cells; c++) data[c] += ease * (water.height[c] * unit - data[c]);
+        fresh = false;
         gl.viewport(0, 0, cw, ch);
         gl.useProgram(program);
         gl.activeTexture(gl.TEXTURE0);
@@ -548,6 +552,7 @@ void main() {
       },
       hide() {
         canvas.hidden = true;
+        fresh = true;
       }
     };
 
@@ -626,7 +631,7 @@ void main() {
       const water = shape(field, dt);
       latch(field, water, strokes, Math.max(0, dt));
       if (content) content.draw(field, water);
-      if (light) light.draw(field, water);
+      if (light) light.draw(field, water, dt);
       raf = requestAnimationFrame(frame);
     } else {
       hideLayers();
@@ -646,7 +651,7 @@ void main() {
     if (!field || next.w !== size.w || next.h !== size.h) {
       size = next;
       unit = unitFor(size);
-      field = Field.create(size.w / unit, size.h / unit, mode === 'touch' ? TOUCH_WATER : {});
+      field = Field.create(size.w / unit, size.h / unit);
       scroll = { x: globalThis.scrollX || 0, y: globalThis.scrollY || 0 };
     }
     return field;
@@ -664,8 +669,7 @@ void main() {
 
   // One sample of the stick (CSS px in the viewport) into the current stroke.
   // On a smaller drawing scale the path is longer in solver px but keeps its
-  // speed (a finger's at TOUCH_PACE), so the wake is drawn smaller, not
-  // made stronger.
+  // speed, so the wake is drawn smaller, not made stronger.
   const sample = (x, y, t, gap) => {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(t)) return;
     const p = { x: x / unit, y: y / unit, t };
@@ -677,8 +681,7 @@ void main() {
     const dx = p.x - last.x, dy = p.y - last.y;
     if (dx * dx + dy * dy < 0.25 || p.t === last.t) return;
     if (pending.length >= MAX_POINTS) pending.shift();
-    const pace = mode === 'touch' ? TOUCH_PACE : 1;
-    pending.push([last.x, last.y, p.x, p.y, (p.t - last.t) / 1000 / unit / pace]);
+    pending.push([last.x, last.y, p.x, p.y, (p.t - last.t) / 1000 / unit]);
     last = p;
   };
 

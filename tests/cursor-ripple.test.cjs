@@ -85,7 +85,7 @@ function fakeGl(canvas, log) {
 }
 
 function setup({ reduced = false, fine = true, chromium = true, backdrop = true, webgl = true,
-  width = 1200, height = 800 } = {}) {
+  width = 1200, height = 800, source = text => text } = {}) {
   const frames = new Map();
   let nextFrame = 1;
   const glLog = [];
@@ -142,7 +142,7 @@ function setup({ reduced = false, fine = true, chromium = true, backdrop = true,
   context.globalThis = context;
   vm.createContext(context);
   vm.runInContext(solver, context);
-  vm.runInContext(script, context);
+  vm.runInContext(source(script), context);
 
   let clock = 1000;
   const move = (x, y, extra = {}) => {
@@ -264,6 +264,37 @@ test('a sliding finger stirs a wake drawn smaller than the mouse draws it', () =
   for (const [x, y] of column(200, 700, 200)) { mouse.move(x, y); mouse.tick(8); }
   mouse.tick();
   assert.ok(span(finger) < span(mouse), `finger cells ${span(finger)}px, mouse ${span(mouse)}px`);
+});
+
+test('a finger\'s glints ease from frame to frame instead of flickering', t => {
+  // Relative change of the light layer's heights per frame, over a stroke and
+  // the second after it.
+  const variation = (page, stroke) => {
+    let previous = null, change = 0, size = 0;
+    stroke(k => {
+      const heights = page.contexts[0]?.heights;
+      if (!heights) return;
+      if (previous && k > 4) {
+        for (let c = 0; c < heights.length; c++) {
+          change += Math.abs(heights[c] - previous[c]);
+          size += Math.abs(heights[c]);
+        }
+      }
+      previous = heights;
+    });
+    return change / size;
+  };
+  const path = column(200, 700, 200, 40);
+  const run = page => variation(page, after => {
+    path.forEach(([x, y], k) => { page.slide([[x, y]]); page.tick(16.7); after(k); });
+    for (let k = 0; k < 60; k++) { page.tick(16.7); after(k + path.length); }
+  });
+  const eased = run(phone());
+  // The same stroke with the easing switched off.
+  const raw = run(phone({ source: text => text.replace(/TOUCH_GLINT_TIME = [\d.]+/, 'TOUCH_GLINT_TIME = 1e-9') }));
+  t.diagnostic(`per-frame change: eased ${eased.toFixed(3)}, raw ${raw.toFixed(3)}`);
+  assert.ok(eased > 0, 'the glints still move');
+  assert.ok(eased < raw * 0.6, `eased ${eased}, raw ${raw}`);
 });
 
 test('a finger\'s water stays on the glass while the page scrolls beneath it', () => {
