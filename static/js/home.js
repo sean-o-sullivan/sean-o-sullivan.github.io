@@ -223,3 +223,20 @@ discoveryButton?.addEventListener('click', async () => {
     discoveryButton.removeAttribute('aria-busy');
   }
 });
+
+// The photo for the other theme is hidden, so its lazy image would only start
+// loading when the theme switches, and pop in half a second later. Once the
+// page has loaded, fetch and decode it quietly so the switch is instant.
+const warmThemePhotos = () => {
+  for (const photo of document.querySelectorAll('img[data-theme-photo]')) {
+    if (photo.complete && photo.naturalWidth) continue;
+    photo.loading = 'eager';
+    photo.fetchPriority = 'low';
+    if (typeof photo.decode === 'function') photo.decode().catch(() => {});
+  }
+};
+const whenIdle = callback => ('requestIdleCallback' in window
+  ? requestIdleCallback(callback, { timeout: 2000 })
+  : setTimeout(callback, 300));
+if (document.readyState === 'complete') whenIdle(warmThemePhotos);
+else window.addEventListener('load', () => whenIdle(warmThemePhotos), { once: true });
