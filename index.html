@@ -4,6 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script src="/static/js/theme-init.js?v=2"></script>
+  <script>
+    // Start the opening photo for this theme from the head, before the body
+    // and its stylesheet are read. The image tags below then find it cached.
+    (() => {
+      const name = document.documentElement.dataset.theme === 'dark' ? 'e4979518bda716a28c4b' : 'home-willow';
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.fetchPriority = 'high';
+      link.imageSrcset = [400, 800, 1600].map(w => `/images/optimized/${name}-${w}.webp ${w}w`).join(', ');
+      link.imageSizes = '(max-width: 536px) calc(100vw - 48px), 480px';
+      document.head.appendChild(link);
+    })();
+  </script>
   <title>Home · Seán O'Sullivan</title>
   <meta name="description" content="Seán O'Sullivan's portfolio of software, electronics, and engineering projects.">
   <meta name="author" content="Seán O'Sullivan">
@@ -50,7 +64,7 @@
   }
   </script>
   <link rel="stylesheet" href="/static/styles.css?v=9">
-  <link rel="stylesheet" href="/static/home.css?v=72">
+  <link rel="stylesheet" href="/static/home.css?v=73">
   <link rel="stylesheet" href="/static/cursor-wake.css?v=2">
 
   <script defer src="/static/js/progressive-images.js?v=1"></script>

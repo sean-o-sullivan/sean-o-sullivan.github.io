@@ -390,6 +390,9 @@
 
 .home-opening__photograph img[data-theme-photo] {
   display: none;
+  /* Until the photo arrives, show a plain matte, never its alt text. */
+  color: transparent;
+  background: var(--theme-image-matte);
 }
 
 :root:not([data-theme="dark"]) .home-opening__photograph img[data-theme-photo="light"],
