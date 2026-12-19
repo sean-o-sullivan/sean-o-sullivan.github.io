@@ -117,3 +117,37 @@ People:
   add a later note showing the change instead of rewriting the earlier one.
 - Links between notes follow ideas, not people. Never chain one person
   through several notes.
+
+## Experience (homepage, below the columns)
+
+Positions and roles Seán has held: jobs, internships and responsibilities.
+Projects and competition entries belong in the columns. Agreed with him on
+19 Dec 2026. These rules sit on top of the privacy pass above.
+
+Form:
+
+- A list under the three columns, above the footer, newest first like the
+  columns.
+- One line per role: dates, organisation, role, and a short description of
+  what he did.
+- A line links to a short writeup only when there is something to show.
+  The writeup is factual and plain: what the role was, what he did, what came
+  of it.
+- No hours, pay, managers or colleagues, and nothing said in private.
+
+Before an entry goes up, Seán supplies or confirms each of these:
+
+- The organisation's exact name, and its agreement to be named and linked.
+- His title as the organisation would put it, and the months he started and
+  finished.
+- What he did, with every figure confirmed by him. A figure found in old
+  notes or a CV is a lead to check, not a fact to publish.
+- For each photo, the employer's written agreement (an email is enough).
+  Photos show only things he built, repaired or assembled himself. No faces,
+  no customer parts, no product labels, nothing confidential.
+
+A role under an NDA gets its title and dates only: no photos, no description
+of the work and no writeup.
+
+When an organisation chose another way than his, say what they went with. Do
+not say or imply that they were not interested.
