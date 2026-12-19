@@ -1,0 +1,10 @@
+/* Experience writeups: screens and photos fill the media column so they can be read. */
+.project-page.experience-page .process-media > img {
+  height: auto;
+  max-height: 58vh;
+}
+
+/* The lead is a figure with a caption, so let it take its own height. */
+.project-page.experience-page .image-column > .project-lead-media {
+  height: auto !important;
+}
