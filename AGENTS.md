@@ -145,6 +145,8 @@ Before an entry goes up, Seán supplies or confirms each of these:
 - For each photo, the employer's written agreement (an email is enough).
   Photos show only things he built, repaired or assembled himself. No faces,
   no customer parts, no product labels, nothing confidential.
+- The one exception: the organisation's own photos of its premises, with the
+  same written agreement. Crop out anyone in them.
 
 A role under an NDA gets its title and dates only: no photos, no description
 of the work and no writeup.
