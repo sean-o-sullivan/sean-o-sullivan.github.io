@@ -142,14 +142,22 @@ Before an entry goes up, Seán supplies or confirms each of these:
   finished.
 - What he did, with every figure confirmed by him. A figure found in old
   notes or a CV is a lead to check, not a fact to publish.
-- For each photo, the employer's written agreement (an email is enough).
-  Photos show only things he built, repaired or assembled himself. No faces,
-  no customer parts, no product labels, nothing confidential.
-- The one exception: the organisation's own photos of its premises, with the
-  same written agreement. Crop out anyone in them.
+- For each photo and video, the organisation's yes. A spoken yes is enough.
+  Record what they agreed to and the date under Agreements below.
+- Photos show only things he built, repaired or assembled himself, or the
+  organisation's own photos of its premises. No faces (crop out anyone), no
+  customer parts, no product labels, nothing confidential.
+- Use the original file or leave the photo out. Never upscale, sharpen or
+  regenerate an image.
 
 A role under an NDA gets its title and dates only: no photos, no description
 of the work and no writeup.
 
 When an organisation chose another way than his, say what they went with. Do
 not say or imply that they were not interested.
+
+Agreements:
+
+- Limerick Mental Health Association: to be named and linked, its own photos
+  of its premises, and screens of the app with made-up data. Yes, noted 19 Dec
+  2026.
