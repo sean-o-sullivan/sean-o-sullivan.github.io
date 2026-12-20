@@ -151,7 +151,8 @@ Before an entry goes up, Seán supplies or confirms each of these:
   regenerate an image.
 
 A role under an NDA gets its title and dates only: no photos, no description
-of the work and no writeup.
+of the work and no writeup. One sentence about the group or company is allowed
+if it says only what the company has made public itself.
 
 When an organisation chose another way than his, say what they went with. Do
 not say or imply that they were not interested.
