@@ -118,6 +118,14 @@ People:
 - Links between notes follow ideas, not people. Never chain one person
   through several notes.
 
+Sponsors (agreed with him on 21 Dec 2026):
+
+- No note about a sponsor, a visit or an offer of help. Once something a
+  company made or gave is in use, it can appear in the note about that work.
+- Name the company only if it has agreed to be named there. Otherwise write
+  about the part and leave the company out.
+- The Sponsors note of 12 Mar 2026 predates this rule and stays as written.
+
 ## Experience (homepage, below the columns)
 
 Positions and roles Seán has held: jobs, internships and responsibilities.
