@@ -17,6 +17,9 @@
 //   - names where an arm began while the arm or its entry is hovered or
 //     focused ("~" before a month for a start known only to a window), and
 //     goes there on a click.
+// The Experience list below the columns (experience-timeline.js) draws its own
+// arms and hands them over through window.homeTimeline.adopt, so they run in
+// and pulse by this same code.
 // Nothing moves with reduced motion, and only arms in view move.
 (() => {
   const section = document.querySelector('.projects-section');
@@ -225,11 +228,24 @@
   };
   let overlays = [];
   let arms = [];
+  let guests = [];            // the Experience list's arms, handed over by adopt
+  const moving = () => arms.concat(guests);
   const played = new Set();   // arms that have landed; they stay drawn through relayouts
   let observer = null;
   let ready = false;          // no arm runs before the page has settled
   let armId = 0;
   const armByEntry = new Map();
+
+  const rateOf = (key) => 0.25 + 0.5 * hash01(key);   // dots a second at full stir: each arm its own
+  // The entry's dot swells as a dot lands in it; a pulse's landing only nods.
+  const landOn = (target) => (soft) => {
+    if (!target) return;
+    const cls = soft ? 'arm-ping' : 'arm-landed';
+    target.classList.remove(cls);
+    void target.getBoundingClientRect();
+    target.classList.add(cls);
+    setTimeout(() => target.classList.remove(cls), 600);
+  };
 
   // The three columns as the arms see them: where the line runs, where each
   // dot sits, and where the pictures or words begin.
@@ -455,16 +471,8 @@
           key: arm.it.x.key, name: arm.it.x.name, began: startText(arm.it.x.start),
           host, x, xL, yLow, yClose, forkY: yLow,
           g, track, runner, reveal, visible: false, running: false, answerAt: 0,
-          rate: 0.25 + 0.5 * hash01(arm.it.x.key),   // dots a second at full stir: each arm its own
-          // The entry's dot swells as a dot lands in it; a pulse's landing only nods.
-          land: (soft) => {
-            if (!target) return;
-            const cls = soft ? 'arm-ping' : 'arm-landed';
-            target.classList.remove(cls);
-            void target.getBoundingClientRect();
-            target.classList.add(cls);
-            setTimeout(() => target.classList.remove(cls), 600);
-          },
+          rate: rateOf(arm.it.x.key),
+          land: landOn(target),
         };
         arms.push(record);
         armByEntry.set(arm.it.el, record);
@@ -529,7 +537,7 @@
     observer = new IntersectionObserver((seen) => {
       let beat = 0;
       for (const e of seen) {
-        const r = arms.find((a) => a.mark === e.target);
+        const r = moving().find((a) => a.mark === e.target);
         if (!r) continue;
         r.visible = e.isIntersecting;
         if (e.isIntersecting && ready && !played.has(r.key) && !reduceMotion.matches) {
@@ -538,7 +546,7 @@
         }
       }
     }, { rootMargin: '0px 0px -8% 0px' });
-    arms.forEach((r) => observer.observe(r.mark));
+    moving().forEach((r) => observer.observe(r.mark));
   };
 
   // ------------------------------------------------------------ the pulse
@@ -590,7 +598,7 @@
     lastFrame = now;
     settle(now);
     const on = pulseOn();
-    for (const r of arms) {
+    for (const r of moving()) {
       if (r.answerAt && now >= r.answerAt) {
         r.answerAt = 0;
         if (on && r.visible && !r.running) send(r, now);
@@ -619,7 +627,7 @@
         if (stir > STIR_ANSWER && Math.random() < 0.14) run.r.answerAt = now + 280 + Math.random() * 500;
       }
     }
-    if (stir > STIR_MIN || runs.size || arms.some((r) => r.answerAt)) {
+    if (stir > STIR_MIN || runs.size || moving().some((r) => r.answerAt)) {
       pulseFrame = requestAnimationFrame(frame);
     } else {
       pulseFrame = 0;
@@ -634,7 +642,7 @@
       run.r.running = false;
     }
     runs.clear();
-    arms.forEach((r) => { r.answerAt = 0; });
+    moving().forEach((r) => { r.answerAt = 0; });
     stir = 0;
   };
 
@@ -649,6 +657,26 @@
   const calm = () => { if (!pulseOn()) stopPulses(); };
   document.addEventListener('visibilitychange', calm);
   reduceMotion.addEventListener?.('change', calm);
+
+  // Another list's arms, moved by the code above. Each comes with its key, g,
+  // track, runner, reveal, mark, xL, yLow, yClose and dot; a new set replaces
+  // the last one.
+  window.homeTimeline = {
+    adopt: (list) => {
+      for (const run of runs) if (guests.includes(run.r)) runs.delete(run);
+      guests.forEach((r) => observer?.unobserve(r.mark));
+      guests = list.map((r) => ({
+        ...r, visible: false, running: false, answerAt: 0, rate: rateOf(r.key), land: landOn(r.dot),
+      }));
+      for (const r of guests) {
+        if (played.has(r.key) || reduceMotion.matches) {
+          r.reveal(r.yClose - 20);
+          played.add(r.key);
+        }
+        observer?.observe(r.mark);
+      }
+    },
+  };
 
   // --------------------------------------------------------- where it began
   // Hovering an arm or its entry lights the arm and names where it began. If

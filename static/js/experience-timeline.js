@@ -5,7 +5,8 @@
 // arm for each role that ran over more than a month, forking out of the line
 // at the month it began and rejoining it at the entry's dot. Entries sit
 // apart by the months between them: in proportion on wide screens, squashed
-// on phones, the way the columns are.
+// on phones, the way the columns are. home-timeline.js moves the arms, so they
+// draw themselves in and pulse as the columns' do; without it they stand still.
 (() => {
   const list = document.querySelector('.experience-list');
   if (!list) return;
@@ -41,6 +42,7 @@
     return el;
   };
   let svg = null;
+  let marks = [];
 
   const roomFor = (months) => (phone.matches
     ? PHONE_ROOM * (1 - Math.exp(-months / PHONE_MONTHS))
@@ -48,6 +50,8 @@
 
   const layout = () => {
     if (svg) svg.remove();
+    marks.forEach((mark) => mark.remove());
+    marks = [];
     list.style.paddingBottom = '';
     for (const it of items) it.el.style.marginTop = '';
 
@@ -135,13 +139,46 @@
       const route = `M ${xL} ${yLow} L ${x - b} ${yLow} A ${b} ${b} 0 0 0 ${x} ${yLow - b} `
         + `L ${x} ${yClose + b} A ${b} ${b} 0 0 0 ${x - b} ${yClose} L ${xL} ${yClose}`;
       const g = svgEl('g', { class: 'arm' });
-      g.append(svgEl('path', { class: 'arm-path', d: route, stroke: 'currentColor' }));
+      // The arm shows through a window that opens as its first dot runs up it.
+      const id = `experience-clip-${arms.indexOf(arm)}`;
+      const clip = svgEl('clipPath', { id });
+      const shown = svgEl('rect', { x: 0, y: yLow + 20, width: textLeft + 20, height: 0 });
+      clip.append(shown);
+      const reveal = (y) => {
+        shown.setAttribute('y', y);
+        shown.setAttribute('height', Math.max(0, yLow + 20 - y));
+      };
+      const drawn = svgEl('g', { 'clip-path': `url(#${id})` });
+      drawn.append(svgEl('path', { class: 'arm-path', d: route, stroke: 'currentColor' }));
+      const track = svgEl('path', { d: route, fill: 'none', stroke: 'none' });
+      const runner = svgEl('circle', { class: 'arm-runner', r: 3.5, cx: xL, cy: yLow, opacity: 0 });
+      g.append(clip, drawn, track, runner);
       svg.append(g);
       arm.it.arm = g;
+
+      // A box over the whole arm, to know when any of it is in view.
+      const mark = document.createElement('span');
+      mark.className = 'arm-mark';
+      mark.style.top = `${yClose}px`;
+      mark.style.height = `${yLow - yClose}px`;
+      mark.style.left = `${x}px`;
+      marks.push(mark);
+      const name = arm.it.el.querySelector('.experience-head a').getAttribute('href');
+      Object.assign(arm, { key: `experience ${name}`, g, track, runner, reveal, mark });
     }
-    for (const it of items) svg.append(svgEl('circle', { class: 'arm-dot', cx: xL, cy: it.y, r: 6 }));
+    for (const it of items) {
+      it.dot = svgEl('circle', { class: 'arm-dot', cx: xL, cy: it.y, r: 6 });
+      svg.append(it.dot);
+    }
 
     list.prepend(svg);
+    list.append(...marks);
+    if (window.homeTimeline) {
+      window.homeTimeline.adopt(arms.map(({ key, g, track, runner, reveal, mark, yLow, yClose, it }) => (
+        { key, g, track, runner, reveal, mark, xL, yLow, yClose, dot: it.dot })));
+    } else {
+      arms.forEach((arm) => arm.reveal(arm.yClose - 20));
+    }
     list.style.paddingBottom = `${Math.max(0, end - box.height + 8)}px`;
   };
 
