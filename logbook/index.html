@@ -28,6 +28,45 @@
           </p>
         </section>
         <ol class="log-list" aria-label="Log, newest first">
+          <li class="note" id="burrito-skills">
+            <time datetime="2026-12-14">14 Dec 2026</time>
+            <div class="note-body">
+              <p><b>Burrito&#x27;s rules become two skills</b> I had planned to fold the rules from Burrito&#x27;s layout into the avionics instructions our models read, and to start Churro from there. Burrito&#x27;s layout was finished on 8 December, and I went on to Churro without doing it.</p>
+              <p>On 14 December the AI model doing the board work made a first placement of Churro&#x27;s parts. I asked where everything we had learned on Burrito was. It was still in standing-rules.md, and the model had placed the board without reading that file. The placement broke several of the rules, so we threw it away.</p>
+              <p>The rules are now two skills. A skill is a set of instructions that a model loads when it starts that kind of work. One holds how I place and route any board. The other holds what is particular to HiPR&#x27;s boards, such as how we order them. Churro was then placed again one block at a time, and a script checked the distances the rules set.</p>
+              <p>New rules still go into standing-rules.md. The latest came from Churro&#x27;s silkscreen on 16 December.</p>
+              <p class="note-links">See <a href="#standing-rules">A standing-rules file</a> (23 Nov 2026), <a href="#model-review">Models review Burrito</a> (9 Dec 2026)</p>
+            </div>
+          </li>
+          <li class="note" id="all-2s">
+            <time datetime="2026-12-14">14 Dec 2026</time>
+            <div class="note-body">
+              <p><b>Every battery pack becomes 2S</b> The plan was one 6S battery pack to drive everything that moves on the vehicle. A 6S pack has six cells in series and gives about three times the voltage of the 2S pack that runs Burrito. I had chosen it because solenoid valves need the higher voltage.</p>
+              <p>By December servos were to turn the propulsion valves and the fins. Earlier on 14 December I had still agreed to keep the 6S pack. Then, before drawing Churro&#x27;s schematic, I went back over the whole board and asked what each part was there for, as we had done with Burrito. The 6S pack was there for the solenoids, so it went. Every pack is now 2S, and the servos run straight from one.</p>
+              <p>Churro lost a lot of its work with it. Fajita, the propulsion controller, and Salsa, the active control board, each take their power from the actuator pack through their own fuse, and that current no longer crosses Churro. Churro still feeds Burrito. Otherwise it charges the three packs on board and measures them. The charging stays because the vehicle has no battery hatch.</p>
+              <p>The converter that was to step 6S down for the servos came off the list of circuits our boards share. The roll control thrusters still open with solenoid valves. It isn&#x27;t settled yet whether those valves will open on 2S or Salsa will carry a converter for them.</p>
+              <p class="note-links">See <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026), <a href="#shared-circuits">Shared circuits</a> (10 Dec 2026)</p>
+            </div>
+          </li>
+          <li class="note" id="shared-circuits">
+            <time datetime="2026-12-10">10 Dec 2026</time>
+            <div class="note-body">
+              <p><b>Shared circuits</b> Fajita, the two tank regulators and Salsa need many of the same circuits, such as the microcontroller, the step down to 3.3 V and the CAN connection. At an integration meeting on 26 November a teammate pointed out how much the boards repeat each other.</p>
+              <p>I first planned for each owner to choose the parts for one or two of these circuits, and for every board to use those parts. Checking the plan with one of the owners changed it. With only a list of parts, each person still has to work out the circuit around them, and somebody ends up with the wrong decoupling capacitors or skips the reference circuit in the datasheet. What we share now is the whole circuit, drawn once as its own sheet in KiCad.</p>
+              <p>On 10 December I posted the plan and opened a repository for it, shared-circuits. An owner draws a circuit, I review it, and then every board copies it in. Owners still draw the rest of their own board and lay it out, because a lot of the learning is there. By 20 December two circuits had been drawn. One reads a thermocouple and the other senses whether a valve is open or closed.</p>
+              <p class="note-links">See <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026)</p>
+            </div>
+          </li>
+          <li class="note" id="model-review">
+            <time datetime="2026-12-09">9 Dec 2026</time>
+            <div class="note-body">
+              <p><b>Models review Burrito</b> By 9 December Burrito was laid out and I wanted to order it. I thought it worked, and I didn&#x27;t expect a last review to catch anything.</p>
+              <p>An AI model had routed the board. I think its review has to come from a separate session whose only job is to attack the design. Four sessions read the finished board, one each for power, the processors and buses, the recovery charges and arming, and manufacture. A fifth session then checked the serious findings against the board before anything changed.</p>
+              <p>They found nothing that would leave the board dead or unsafe, and a lot that I had missed. One was the watchdog, a chip that resets the processor when its software stops. It had no way to be switched off, so it would have kept resetting a new board while we tried to load its first software. The changes went into the board on 10 December.</p>
+              <p>I posted the prompts to the team, and they are in the Ogma 2 repository. Churro had the same kind of review on 17 December, from three sessions.</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#burrito-skills">Burrito&#x27;s rules become two skills</a> (14 Dec 2026)</p>
+            </div>
+          </li>
           <li class="note" id="two-boards">
             <time datetime="2026-11-27">27 Nov 2026</time>
             <div class="note-body">
@@ -35,7 +74,7 @@
               <p>At first the two boards were to mate through a large eight-contact Samtec connector carrying both power and signals. It took up the whole bottom side of Burrito, so at the end of November we deleted it. Churro now powers Burrito through Burrito&#x27;s 2S battery connector, and the signals have their own small I2C connector. Burrito has one build whether a battery or Churro powers it. Burrito itself is unlikely to change, and other boards can plug into that I2C connector in future.</p>
               <p>Burrito does a lot, so I weighed splitting it into a board for each function, as some larger teams do. The gain is that when something breaks on launch day you swap only that part of the avionics. I am one person on these boards, and we don&#x27;t have enough people to split the way those teams do. I also suspected that teams with many boards swap them so often partly because many boards duplicate a lot between them. Burrito stayed one board.</p>
               <p>A teammate then challenged its power and switching circuitry. Our rule is that every extra part needs a named job and a test. I questioned each part of that circuitry and deleted 67 components. Burrito had been heading for 80 × 160 mm and was placed at 60 × 127 mm.</p>
-              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025)</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="standing-rules">
@@ -44,7 +83,7 @@
               <p><b>A standing-rules file</b> I was laying out Burrito with an AI model doing the board work, and the first days produced all sorts of inconsistencies. A model starts each session without what I told it in the last one, so rules I had given once were being broken again.</p>
               <p>I had it keep a file, standing-rules.md, at the root of the repository, so that every session reads my standing rules before it starts. Each rule goes in as I said it, with its date. One of the first is that the published capabilities of JLC, who made our first boards, are our design rules, and we add no margin of our own.</p>
               <p>The file stays apart from the avionics instructions our models read until Burrito&#x27;s layout is finished. Then it is folded in at once and Churro starts from there. Fifteen layout rules from Burrito&#x27;s placement and routing went in on 4 December.</p>
-              <p class="note-links">See <a href="#design-log">A log of design choices</a> (3 Feb 2026)</p>
+              <p class="note-links">See <a href="#design-log">A log of design choices</a> (3 Feb 2026), <a href="#burrito-skills">Burrito&#x27;s rules become two skills</a> (14 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="first-avionics-session">
@@ -156,7 +195,7 @@
               <p><b>Posting the stack for review</b> Rev 1 began as round 60 mm boards held in a tensioned stack. Before ordering, I posted every board to a public PCB forum for review.</p>
               <p>A reviewer pointed out that circuit boards creep under compression. A stack tensioned in a warm workshop can therefore lose about half its clamping force at a cold launch site. I changed the boards to 60 mm squares that slide into a printed board rail running along the flight axis, for better resistance to vibration. Boards in a rail are held by their edges, so nothing depends on tension along the stack. I also moved the power connectors to ones that lock.</p>
               <p>In the final review on 26 February reviewers questioned the modular design. I believed it was worth its cost. We had given up simplicity and mass so that several people could build boards in parallel, some of them their first, and so that modules such as telemetry could be reused in payloads without redesigning the core. We ordered the boards and parts in the last week of March.</p>
-              <p class="note-links">See <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026)</p>
+              <p class="note-links">See <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026), <a href="#model-review">Models review Burrito</a> (9 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="design-log">
