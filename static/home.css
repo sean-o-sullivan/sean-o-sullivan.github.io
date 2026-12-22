@@ -374,6 +374,50 @@
   margin-bottom: 0;
 }
 
+/* blustery.js: the letters leave the text for as long as the wind blows. */
+.home-opening__copy,
+.home-opening__photograph {
+  position: relative;
+}
+
+.blustery {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A finger is wider than a line of text. */
+@media (pointer: coarse) {
+  .blustery::before {
+    content: "";
+    position: absolute;
+    inset: -9px -4px;
+  }
+}
+
+.home-opening__copy .is-loose,
+.home-opening__copy.is-loose :not(.home-opening__letters, .home-opening__letters *) {
+  -webkit-text-fill-color: transparent;
+  text-decoration-color: transparent;
+}
+
+.home-opening__letters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.home-opening__letters span {
+  position: absolute;
+  white-space: pre;
+  transform-origin: 50% 82%;
+}
+
+.home-opening__wind {
+  position: absolute;
+  pointer-events: none;
+}
+
 .home-opening__photograph {
   margin: 0;
   min-width: 0;
