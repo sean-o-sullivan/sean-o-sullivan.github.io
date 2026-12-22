@@ -55,8 +55,13 @@ const loadPortfolioMusic = () => {
     return window.portfolioMusicScriptPromise;
 };
 
-const initProjectNavbarReveal = (navContainer) => {
-    if (!document.body.classList.contains('project-page')) return;
+const initNavbarReveal = (navContainer) => {
+    // A project page's edges follow the header too, so the body carries its
+    // position there. On the homepage only the header needs it.
+    const holder = document.body.classList.contains('project-page') ? document.body
+        : document.body.classList.contains('home-page') ? navContainer
+        : null;
+    if (!holder) return;
 
     const navHeight = 56;
     let lastScrollY = Math.max(0, window.scrollY);
@@ -69,7 +74,7 @@ const initProjectNavbarReveal = (navContainer) => {
 
         if (nextReveal !== renderedReveal) {
             renderedReveal = nextReveal;
-            document.body.style.setProperty('--project-nav-reveal', nextReveal);
+            holder.style.setProperty('--project-nav-reveal', nextReveal);
         }
 
         document.dispatchEvent(new Event('project-nav-position'));
@@ -126,7 +131,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         // Insert the navbar HTML
         navContainer.innerHTML = navHTML;
         window.PortfolioTheme?.sync(navContainer);
-        initProjectNavbarReveal(navContainer);
+        initNavbarReveal(navContainer);
 
         // Handle active state for current page in navigation
         const currentPath = window.location.pathname;

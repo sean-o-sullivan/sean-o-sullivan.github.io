@@ -170,33 +170,29 @@
   margin: 0;
 }
 
+/* As on the project pages: it leaves with the page on the way down and
+ * comes back as soon as the page is scrolled up (nav-loader.js). */
 .site-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 10;
   width: 100%;
   height: var(--header-height);
   background: transparent;
-}
-
-.site-header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
   pointer-events: none;
-  background: var(--nav-surface);
-  -webkit-backdrop-filter: blur(12px) saturate(120%);
-  backdrop-filter: blur(12px) saturate(120%);
 }
 
 .home-page #navbar-container {
-  position: relative;
-  inset: auto;
-  z-index: 2;
-  width: 100%;
+  position: static;
   height: 100%;
   background: transparent;
   transition: none;
+}
+
+.home-page #navbar-container > nav {
+  background: var(--theme-nav-solid);
+  pointer-events: auto;
+  transform: translateY(calc(var(--project-nav-reveal, 56px) - 56px));
 }
 
 .gallery-easter-egg {

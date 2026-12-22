@@ -13,3 +13,14 @@ test('Home precedes the theme button, leaving the toggle at the right edge', () 
   assert.match(items[0][1], /id="nav-home">Home<\/a>/);
   assert.match(items[1][1], /data-theme-toggle/);
 });
+
+test('the header leaves on scroll down and returns on scroll up, on both kinds of page', () => {
+  const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const loader = read('static/js/nav-loader.js');
+  assert.match(loader, /classList\.contains\('project-page'\)/);
+  assert.match(loader, /classList\.contains\('home-page'\)/);
+  assert.match(read('static/home.css'), /\.site-header \{\s+position: sticky;/);
+  for (const sheet of ['static/home.css', 'static/project-page.css']) {
+    assert.match(read(sheet), /#navbar-container > nav \{[^}]*translateY\(calc\(var\(--project-nav-reveal/);
+  }
+});
