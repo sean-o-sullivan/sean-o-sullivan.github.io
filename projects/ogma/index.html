@@ -124,7 +124,7 @@
       Croí detected liftoff, burnout and apogee. It measured a peak Kalman altitude of 778.55m and commanded the attached servo to 45° from T+2.126s until T+5.072s. The groundstation captured 18,986 decoded CAN frames over 828 seconds. The longest packet gap around the flight was 0.736s, and we kept the LoRa link through launch and recovery.
     </p>
     <p>
-      Croí reset 14.976 seconds after liftoff, while Mu still measured roughly 696m relative altitude. A 26.68g and 1,670°/s event appeared 1.042 seconds before the reset. It may be related, but the cause is unknown. Croí recalibrated and later returned to READY over LoRa. MAIN and LANDED were never reached in the recovered onboard run.
+      All four boards restarted together 14.976 seconds after liftoff, while Mu still measured roughly 696m relative altitude. The uptimes of Croí, Lámh and Foinse and Teachtaire's packet counter all started again from zero. The stack connector has no reset line, so the stack most likely lost power for an instant. Mu was on the same battery and kept logging, so the battery itself probably held up. I don't know where between the battery and the boards the power dropped. A 26.68g and 1,670°/s event appeared 1.042 seconds before the restart, and it may be related. Croí recalibrated and later returned to READY over LoRa. MAIN and LANDED were never reached in the recovered onboard run.
     </p>
     <p>
       The onboard log proves the 45° and stow commands. Servo current rose to 386mA, 204mA and 265mA during that window. There was no position sensor, so the data cannot prove the shaft angle or mechanical travel.
@@ -197,7 +197,7 @@
   <section class="textcontainer ogma-flight-report-links">
     <p><b>Full Rev 1 flight closure</b></p>
     <p>
-      <a href="https://drive.google.com/file/d/1rBxDRaD6AfNKRrBDZdaWVKrW2pHV3_nx/view" target="_blank" rel="noopener noreferrer">Open or download the 74-page report</a>. It includes the full groundstation telemetry plotbook and Croí onboard-flash plotbook at the end.
+      <a href="https://drive.google.com/file/d/1rBxDRaD6AfNKRrBDZdaWVKrW2pHV3_nx/view" target="_blank" rel="noopener noreferrer">Open or download the 74-page report</a>. It includes the full groundstation telemetry plotbook and Croí onboard-flash plotbook at the end. The report says that only Croí reset. I found later that all four boards had restarted.
     </p>
   </section>
 
