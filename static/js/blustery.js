@@ -1,17 +1,21 @@
 // A wind for the homepage's opening.
 //
 // "Blustery days" blows. With the pointer on the words, or after a tap on
-// them, a gust crosses the opening from left to right: the letters lean as it
-// passes, and then it reaches the photograph, where the branches, the grass
-// and the river move. Now and then a light breeze stirs the photograph and
+// them, the words stir, and then gusts cross the opening from left to right:
+// first the text, then the photograph. The lines move like cloth held at the
+// margin, the letters lean like grass, and the full stops and commas blow away
+// until it is calm again. Now and then a light breeze stirs the photograph and
 // those two words by themselves.
 //
-// The photograph is the original. A WebGL canvas over it redraws its pixels a
-// few pixels away from where they were, following a small map of what can move
-// (red: leaves and grass, green: water, blue: lights). With no wind the canvas
-// is hidden and the plain image shows. The letters are copies laid exactly
-// over the real text, which stays in place for reading, selecting and
-// clicking, and they are removed once they are still.
+// The photograph is the original. A WebGL canvas over it redraws its pixels
+// where the wind has moved them, following a small map of what can move (red:
+// leaves and grass, blue: water) and of the light that stays where it is
+// behind them (green: the sun on the river, the lamps at night). With no wind
+// that is the photograph again, pixel for pixel; the canvas is hidden and the
+// plain image shows.
+//
+// The letters are copies laid exactly over the real text, which stays in place
+// for reading, selecting and clicking. They are removed once they are still.
 //
 // Nothing here runs under reduced motion, and the loop stops with the wind.
 (() => {
@@ -23,45 +27,57 @@
   if (!copy || !words || !figure || typeof matchMedia !== 'function') return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const { PI, sin, exp, sqrt, abs, min, max, random } = Math;
+  const { PI, sin, cos, exp, sqrt, abs, min, max, floor, atan, random } = Math;
 
-  const FRONT = 900;            // px/s; how fast a gust crosses the page
+  const ACROSS = 760;           // px/s; how fast a gust crosses a wide page
+  const DOWN = 430;             // px/s; and a phone, with the photograph under the text
+  const SLANT = 0.4;            // how much later it comes further down the page
+  const WAVE = 125;             // px between the patches of wind behind its front
+  const RUN = 0.66;             // their speed, against the front's
   const STEP = 1 / 120;         // s; fixed step for every spring
-  const HISTORY = 24;           // samples of the wind the photograph can look back on
-  const HISTORY_STEP = 6;       // steps between them, so 1.2 s in all
+  const HISTORY = 40;           // samples of the wind the photograph can look back on
+  const HISTORY_STEP = 6;       // steps between them, so 2 s in all
   const GUST = 1;               // strength under the pointer
   const GUST_HOLD = 1.1;        // s; the least a gust blows for
-  const TAP_HOLD = 3;           // s
+  const TAP_HOLD = 3.4;         // s
   const BREEZE = 0.42;          // strength of the wind that comes by itself
   const BREEZE_HOLD = 2;        // s
   const FIRST_BREEZE = [3.5, 5.5];   // s after the photograph is in view
   const NEXT_BREEZE = [22, 48];      // s between breezes
   const MOST_PIXELS = 1.6e6;    // drawn per frame; a phone at 3x needs 0.8e6
-  const LEAN = 24;              // degrees a letter slants in a full gust
+  const LEAN = 25;              // degrees a letter slants in a full gust
+  const BILLOW = 9;             // px a line rises or falls at its loose end
+  const PALE = 0.5;             // how much lighter a letter is when it leans most
   // Boughs, branches and twigs: natural frequency (Hz) and damping.
   const BRANCHES = [[0.42, 0.2], [0.85, 0.17], [1.7, 0.14]];
   const MAPS = {
-    light: '/images/home-willow-wind.webp?v=1',
-    dark: '/images/home-night-wind.webp?v=1'
+    light: '/images/home-willow-wind.webp?v=2',
+    dark: '/images/home-night-wind.webp?v=2'
   };
 
   const between = ([a, b]) => a + random() * (b - a);
 
   // --- The wind ------------------------------------------------------------
 
-  let clock = 0;                // s of wind simulated
+  let clock = 90 * random();    // s; where it starts decides how the wind will go
+  let began = 0;                // when this wind got up
   let strength = 0;             // what the wind is trying to reach
   let blowUntil = 0;
   let held = false;             // the pointer is on the words
-  let power = 0;                // the wind at the left edge of the opening
+  let power = 0;                // the wind at the top left of the opening
+  let stir = 0;                 // the first breath, on the words themselves
+  let front = ACROSS;           // px/s
   const branches = BRANCHES.map(() => ({ x: 0, v: 0 }));
   const past = new Float32Array(HISTORY * 4);   // newest first
   const powers = new Float32Array(256);         // one per step, for the letters
   let head = 0;
 
-  // Irregular but smooth, about 0.55 to 1.1: a gust is never one even push.
-  const bluster = t => 0.82 + 0.16 * sin(t * 1.9 + 0.4) + 0.1 * sin(t * 4.7 + 2) +
-    0.06 * sin(t * 9.1);
+  const blowing = () => held || clock < blowUntil;
+
+  // A gust every second and a quarter or so, no two alike. After a tap they
+  // weaken; under the pointer they keep coming.
+  const bluster = t => (0.61 + 0.4 * cos(5 * (t - 0.4) + 0.7 * sin(t * 0.8 + began)) +
+    0.08 * sin(t * 2.7 + began)) * (held ? 1 : 1 - 0.1 * min(4, t));
 
   const spring = (s, f, damping, force) => {
     const w = 2 * PI * f;
@@ -71,21 +87,36 @@
 
   const stepWind = () => {
     clock += STEP;
-    const blowing = held || clock < blowUntil;
-    const goal = blowing ? strength * bluster(clock) : 0;
-    power += (goal - power) * (1 - exp(-STEP / (goal > power ? 0.22 : 0.75)));
-    if (!blowing && power < 0.0015) power = 0;
+    const goal = blowing() ? strength * bluster(clock - began) : 0;
+    power += (goal - power) * (1 - exp(-STEP / (goal > power ? 0.16 : 0.6)));
+    if (!goal && power < 0.0015) power = 0;
+    stir *= 1 - STEP / 0.3;
     branches.forEach((s, i) => spring(s, ...BRANCHES[i], power));
     head = (head + 1) & 255;
     powers[head] = power;
   };
   const powerAgo = seconds => powers[(head - min(255, Math.round(seconds / STEP))) & 255];
 
+  // Smooth random hills, 0 to 1, about one unit across.
+  const heights = Float32Array.from({ length: 1024 }, random);
+  const noise = (x, y) => {
+    const i = floor(x), j = floor(y);
+    let u = x - i, v = y - j;
+    u *= u * (3 - 2 * u);
+    v *= v * (3 - 2 * v);
+    const n = i * 73 + j * 151;
+    const a = heights[n & 1023], b = heights[(n + 73) & 1023];
+    const c = heights[(n + 151) & 1023], d = heights[(n + 224) & 1023];
+    return a + (b - a) * u + (c - a + (a - b - c + d) * u) * v;
+  };
+
   // --- The letters ---------------------------------------------------------
 
   let letters = [];
   let layer = null;
   let loose = null;             // the element whose letters are out
+  let margin = 0, room = 0;     // px from the text to the page's left edge, and to
+                                // whatever is on its right
 
   const settleLetters = () => {
     layer?.remove();
@@ -99,6 +130,13 @@
     const moving = new Map(letters.map(l => [l.key, l]));
     settleLetters();
     const frame = copy.getBoundingClientRect();
+    const near = words.getBoundingClientRect();
+    const beside = figure.getBoundingClientRect();
+    margin = frame.left;
+    room = (beside.left >= frame.right ? beside.left : document.documentElement.clientWidth) -
+      frame.left - 22;
+    const nearX = (near.left + near.right) / 2 - frame.left;
+    const nearY = (near.top + near.bottom) / 2 - frame.top;
     const range = document.createRange();
     const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
     layer = document.createElement('div');
@@ -116,9 +154,10 @@
         range.setEnd(node, i + 1);
         const box = range.getBoundingClientRect();
         if (!box.width) continue;
+        const x = box.left - frame.left, y = box.top - frame.top;
         const span = document.createElement('span');
         span.textContent = char;
-        span.style.cssText = `left:${box.left - frame.left}px;top:${box.top - frame.top}px;` +
+        span.style.cssText = `left:${x}px;top:${y}px;` +
           `height:${box.height}px;line-height:${box.height}px;color:${style.color}`;
         if (style.textDecorationLine !== 'none') {
           span.style.textDecoration = style.textDecoration;
@@ -127,15 +166,19 @@
         layer.append(span);
         const old = moving.get(key);
         letters.push({
-          key, span,
-          lag: max(0, box.left - frame.left) / FRONT + random() * 0.03,
-          f: 2 + random() * 0.7,
-          damping: 0.17 + random() * 0.05,
-          // A thin letter weighs less than a wide one.
-          give: (1.14 - min(0.4, box.width / 36)) * (0.92 + random() * 0.16),
-          // Where the letter stands in the swirls that follow the front.
-          phase: -(box.left - frame.left) * 0.021 + (box.top - frame.top) * 0.013,
-          x: old ? old.x : 0, v: old ? old.v : 0, drawn: 0
+          key, span, left: x, top: y,
+          ink: style.color.replace(/^rgb\((.*)\)$/, 'rgba($1, '),
+          lag: max(0, x + SLANT * y) / front,
+          f: 2.3 + random() * 0.4,
+          damping: 0.2 + random() * 0.04,
+          // A thin letter weighs less than a wide one, and these two nothing.
+          give: (1.14 - min(0.4, box.width / 36)) * (0.94 + random() * 0.12),
+          light: element === copy && '.,'.includes(char),
+          // Each line is held at the margin and loose at its end.
+          slack: 0.25 + 0.75 * min(1, x / frame.width),
+          near: exp(-(((x - nearX) / 70) ** 2) - ((y - nearY) / 26) ** 2),
+          x: old ? old.x : 0, v: old ? old.v : 0,
+          force: 0, rise: 0, turn: 0, push: 0, pale: 0, flight: null, still: true
         });
       }
     }
@@ -144,21 +187,82 @@
     loose = element;
   };
 
-  const stepLetters = () => {
+  // Once a frame: the wind where each letter stands. Patches of it run behind
+  // the front, as waves run over a field of wheat.
+  const feelWind = () => {
+    const drift = front * RUN * clock;
     for (const l of letters) {
       const p = powerAgo(l.lag);
-      spring(l, l.f, l.damping, p * l.give * (0.76 + 0.4 * sin(clock * 5.6 + l.phase)));
+      const across = (l.left - drift) / WAVE, down = (l.top + l.left * 0.3) / WAVE + clock * 0.35;
+      const patch = noise(across, down);
+      const next = noise(across + 0.1, down);
+      const eddy = noise((l.left - drift * 1.3) / 40, l.top / 30 + clock * 0.9) - 0.5;
+      l.force = p * l.give * (0.36 + 1.05 * patch + 0.4 * eddy) + stir * l.near;
+      l.rise = p * l.slack * (2 * patch - 1);
+      l.turn = p * l.slack * 2 * (next - patch) / (0.1 * WAVE);
+      l.push = p * l.slack * patch;
+      l.pale = min(1, p) * max(0, patch - 0.25) * 1.33;
     }
   };
+
+  // A full stop or a comma is carried off to the right by a good gust. Once
+  // the wind has dropped it comes back in from the left, to its own place.
+  const carry = l => {
+    let f = l.flight;
+    if (!f) {
+      if (l.x < 0.95 || !(held || clock < blowUntil - 0.8)) return;
+      f = l.flight = { going: 'off', x: 0, y: 0, vx: 60, vy: -50 - 50 * random(), lane: 99 * random(), wait: 0 };
+    }
+    if (f.going === 'off') {
+      f.vx += (front * 0.85 - f.vx) * 2.6 * STEP;
+      f.vy += (900 * (noise(clock * 2.6, f.lane) - 0.5) - 1.5 * f.vy) * STEP;
+      if (l.left + f.x > room) Object.assign(f, { going: 'nowhere', x: 0, y: 0, vx: 0, vy: 0 });
+    } else if (f.going === 'nowhere') {
+      if (blowing()) f.wait = clock + 0.3 + 0.9 * random();
+      else if (clock > f.wait) Object.assign(f, { going: 'home', x: -(l.left + margin + 6), y: 60 * random() - 36 });
+    } else {
+      const w = 2 * PI * 0.55;
+      f.vx -= (w * w * f.x + 2 * w * f.vx) * STEP;
+      f.vy -= (w * w * f.y + 1.7 * w * f.vy) * STEP;
+      f.vy += 260 * (noise(clock * 2.2, f.lane) - 0.5) * min(1, abs(f.x) / 60) * STEP;
+      if (abs(f.x) < 0.15 && abs(f.y) < 0.15 && abs(f.vx) < 1) l.flight = null;
+    }
+    f.x += f.vx * STEP;
+    f.y += f.vy * STEP;
+  };
+
+  const stepLetters = () => {
+    for (const l of letters) {
+      spring(l, l.f, l.damping, l.force);
+      if (l.light) carry(l);
+    }
+  };
+
   const drawLetters = () => {
     let moving = false;
     for (const l of letters) {
-      if (abs(l.x) > 0.006 || abs(l.v) > 0.05) moving = true;
-      if (abs(l.x - l.drawn) < 0.002) continue;
-      l.drawn = l.x;
-      // Mostly a slant, with the letter's foot on its line, like grass.
-      l.span.style.transform = `translateX(${(l.x * 1.2).toFixed(2)}px) ` +
-        `rotate(${(l.x * LEAN * 0.24).toFixed(2)}deg) skewX(${(-l.x * LEAN).toFixed(2)}deg)`;
+      const { style } = l.span;
+      if (l.flight) {
+        const { going, x, y } = l.flight;
+        const seen = going === 'nowhere' ? 0
+          : max(0, min(1, (room - l.left - x) / 30, (l.left + margin + x) / 20));
+        style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) ` +
+          `rotate(${(x * 2.2).toFixed(1)}deg) scale(${(1 + 0.3 * min(1, abs(x) / 40)).toFixed(2)})`;
+        style.color = `${l.ink}${seen.toFixed(2)})`;
+        moving = true;
+        continue;
+      }
+      const still = abs(l.x) < 0.006 && abs(l.v) < 0.05 && abs(l.rise) < 0.004;
+      if (!still) moving = true;
+      if (still && l.still) continue;
+      l.still = still;
+      // A slant with the letter's foot on its line, like grass, and the line
+      // itself rising and falling.
+      style.transform =
+        `translate(${(l.x * 1.2 + l.push * 5).toFixed(2)}px,${(-l.rise * BILLOW).toFixed(2)}px) ` +
+        `rotate(${(l.x * LEAN * 0.2 - atan(l.turn * BILLOW) * 180 / PI).toFixed(2)}deg) ` +
+        `skewX(${(-l.x * LEAN).toFixed(2)}deg) scale(${(1 + l.rise * 0.07).toFixed(3)})`;
+      style.color = `${l.ink}${(1 - l.pale * PALE).toFixed(2)})`;
     }
     return moving;
   };
@@ -172,21 +276,24 @@
   const FRAGMENT = `#version 300 es
   precision highp float;
   in vec2 uv; out vec4 colour;
-  uniform sampler2D photo, map;
+  uniform sampler2D photo, map, plate;   // plate: the photograph, very soft
   uniform vec4 past[${HISTORY}];    // boughs, branches, twigs, wind; newest first
-  uniform vec2 size;                // of the photograph, px
-  uniform float time, reach;        // reach: s of delay across the photograph
+  uniform vec2 size, place, extent; // canvas pixels; px from the words, px across
+  uniform float time, since, front;
 
-  float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y);
+  float hash(vec2 p) {                 // whole numbers, so it never wears out
+    uvec2 q = uvec2(ivec2(p));
+    uint n = q.x * 374761393u + q.y * 668265263u;
+    n = (n ^ (n >> 13)) * 1274126177u;
+    return float((n ^ (n >> 16)) & 65535u) / 65535.;
   }
   float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.);
+    vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
                mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
   }
   vec4 wind(float ago) {
-    float s = clamp(ago / ${(HISTORY_STEP * STEP).toFixed(4)}, 0., ${HISTORY - 1}.001);
+    float s = clamp((ago - since) / ${(HISTORY_STEP * STEP).toFixed(4)}, 0., ${HISTORY - 1}.);
     int i = int(s);
     return mix(past[i], past[min(i + 1, ${HISTORY - 1})], fract(s));
   }
@@ -208,33 +315,63 @@
     return clamp(sum / total, 0., 1.);
   }
 
+  const vec3 LUMA = vec3(.3, .59, .11);
+  const float DIM = .03;            // keeps the darkest parts from dividing by nothing
+
   void main() {
     vec3 m = texture(map, uv).rgb;
-    float shape = size.x / size.y;
-    float grain = noise(uv * vec2(5., 3.) + 7.);          // each bough keeps its own habits
-    vec4 w = wind(uv.x * reach + grain * .16);
+    vec2 shape = vec2(1., size.x / size.y);
+    vec2 at = place + uv * extent;                        // px, as for the letters
+    vec4 w = wind((at.x + ${SLANT.toFixed(2)} * at.y) / front + .12 * noise(uv * vec2(5., 3.)));
     float blow = w.w;
 
-    float sway = w.x * .5 + w.y * mix(.1, .55, grain) + w.z * mix(.34, .04, grain);
-    vec2 leaf = uv * vec2(30., 30. / shape);
-    vec2 flutter = vec2(noise(leaf + vec2(-time * 2.6, time * .7)),
-                        noise(leaf + vec2(time * .9, -time * 2.2) + 31.)) - .5;
-    vec2 broad = vec2(noise(uv * 6. + vec2(-time * 1.1, 3.)), noise(uv * 6. + vec2(9., time * .9))) - .5;
-    vec2 move = m.r * (vec2(sway, -.2 * abs(sway)) * .0165 + (flutter * .0085 + broad * .012) * blow);
+    // Patches of it run over the leaves behind the front, as over the letters.
+    float drift = front * ${RUN.toFixed(2)} * time;
+    float gust = blow * (.35 + 1.1 * noise(vec2(at.x - drift, at.y + at.x * .3) / ${WAVE.toFixed(1)} + vec2(0., time * .35)));
+
+    // How far a leaf has gone: its bough, its branch and its twig, then its own
+    // flutter. Smooth enough that a leaf is moved and hardly stretched.
+    float grain = noise(uv * vec2(7., 5.) + 7.);
+    float sway = w.x * .55 + w.y * mix(.2, .6, grain) + w.z * mix(.3, .06, grain) + (gust - blow * .8) * .5;
+    vec2 leaf = uv * 13. / shape;
+    vec2 flutter = vec2(noise(leaf + vec2(-time * 3.4, time * .9)),
+                        noise(leaf + vec2(time * 1.1, -time * 2.9) + 31.)) - .5;
+    vec2 tremble = vec2(noise(leaf * 2.1 + vec2(-time * 6.4, time * 1.9) + 11.),
+                        noise(leaf * 2.1 + vec2(time * 2.3, -time * 5.7) + 47.)) - .5;
+    vec2 going = vec2(sway, -.22 * abs(sway)) * .042 + (flutter * .016 + tremble * .006) * gust;
 
     // Water: long low ripples running downwind, finer towards the far bank.
-    float far = mix(170., 70., smoothstep(.3, .95, uv.y));
-    float roll = sin(uv.y * far - time * 3.1 + 5. * noise(uv * vec2(7., 16.) + vec2(-time * .5, 0.)));
-    move += m.g * blow * vec2(roll * .0022, roll * .0016);
-    move.y *= shape;
+    float water = m.b;
+    float fine = mix(170., 70., smoothstep(.3, .95, uv.y));
+    float roll = sin(uv.y * fine - time * 3.6 + 5. * noise(uv * vec2(7., 16.) + vec2(-time * .7, 0.)));
+    vec2 ripple = water * (1. - .85 * m.r) * gust * vec2(roll * .005, roll * .0034);
 
-    vec3 c = sharp(uv - move);
-    // Sun on the river, and lamps seen through leaves: both come and go.
-    float lit = m.b * min(1., blow * 1.6);
-    float glint = noise(uv * vec2(38., 120.) + vec2(-time * 2.2, time * 1.6)) +
-                  noise(uv * vec2(90., 210.) + vec2(-time * 3.1, -time * 2.4)) - 1.;
-    float lamp = smoothstep(.3, .75, noise(uv * vec2(34., 26.) + vec2(-time * 2.4, 0.))) - .62;
-    c *= 1. + lit * mix(lamp * .85, glint * .34, step(.02, m.g));
+    vec2 one = uv - (m.r * going + ripple) * shape;
+    vec3 c = sharp(one);
+    vec3 a = (c + DIM) / (texture(plate, one).rgb + DIM);
+    float la = dot(a, LUMA);        // above 1, brighter than what is around it
+
+    // In front of a light the dark leaves move and the light stays. What is
+    // darker than its surroundings is a leaf, what is brighter is light, and
+    // where a gap has moved over an old leaf, the old leaf is still there.
+    if (m.g > .004) {
+      vec2 two = uv - ripple * shape;
+      vec3 light = texture(plate, two).rgb + DIM, b = (sharp(two) + DIM) / light;
+      float gap = smoothstep(1.15, 1.6, la);
+      vec3 through = light * exp2(log2(a) * (1. - smoothstep(.85, 1.15, la)) +
+        log2(b) * mix(smoothstep(.85, 1.15, dot(b, LUMA)), 1., gap)) - DIM;
+      c = mix(c, through, m.g * smoothstep(.45, .85, la));
+    }
+
+    // The leaves turn in the wind: one shows its pale side, another its edge.
+    float turning = noise(uv * 82. / shape + vec2(-time * 11., time * 3.)) +
+                    noise(uv * 37. / shape + vec2(-time * 5., -time * 1.8) + 5.) - 1.;
+    float shown = m.r * (1. - m.g) * (1. - water) * gust * turning * smoothstep(.8, 1.5, la);
+    c = mix(c, vec3(dot(c, LUMA)) * vec3(1.03, 1.07, .97), clamp(shown * .6, 0., .5)) * (1. + shown * 1.1);
+    // And each glint on the river comes and goes.
+    float glint = noise(uv * vec2(90., 210.) / shape + vec2(-time * 8., time * 5.)) +
+                  noise(uv * vec2(150., 330.) / shape + vec2(time * 6., -time * 9.)) - 1.;
+    c += water * min(1., gust * 1.4) * clamp(glint * 3., -1., 1.) * max(c - texture(plate, uv).rgb, 0.);
     colour = vec4(c, 1.);
   }`;
 
@@ -250,6 +387,7 @@
     image.src = MAPS[name];
   }).then(image => { maps[name].image = image; return image; }).catch(() => null);
 
+  const UNIFORMS = ['past', 'size', 'place', 'extent', 'time', 'since', 'front'];
   const makePhoto = () => {
     const canvas = document.createElement('canvas');
     canvas.className = 'home-opening__wind';
@@ -271,12 +409,10 @@
     const corner = gl.getAttribLocation(program, 'corner');
     gl.enableVertexAttribArray(corner);
     gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-    const at = name => gl.getUniformLocation(program, name);
-    gl.uniform1i(at('photo'), 0);
-    gl.uniform1i(at('map'), 1);
+    ['photo', 'map', 'plate'].forEach((name, unit) => gl.uniform1i(gl.getUniformLocation(program, name), unit));
     canvas.addEventListener('webglcontextlost', () => { photoFailed = true; canvas.remove(); });
-    return { canvas, gl, shown: '', textures: [gl.createTexture(), gl.createTexture()],
-      past: at('past'), size: at('size'), time: at('time'), reach: at('reach') };
+    return { canvas, gl, shown: '', textures: [0, 1, 2].map(() => gl.createTexture()),
+      at: Object.fromEntries(UNIFORMS.map(name => [name, gl.getUniformLocation(program, name)])) };
   };
 
   const setTexture = (unit, source) => {
@@ -287,6 +423,37 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT);
+  };
+
+  const shrink = (source, width, height) => {
+    const small = document.createElement('canvas');
+    small.width = width;
+    small.height = height;
+    const context = small.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(source, 0, 0, width, height);
+    return small;
+  };
+  // The photograph's light without its leaves: small, and blurred twice.
+  const soften = source => {
+    const [w, h] = [64, 48];
+    const small = shrink(shrink(source, w * 4, h * 4), w, h);
+    const context = small.getContext('2d');
+    const picture = context.getImageData(0, 0, w, h), { data } = picture;
+    const blur = (step, count, stride, lines) => {
+      for (let line = 0; line < lines; line++) for (let c = 0; c < 3; c++) {
+        const values = Array.from({ length: count }, (_, i) => data[line * stride + i * step + c]);
+        const value = i => values[max(0, min(count - 1, i))];
+        for (let i = 0; i < count; i++) {
+          data[line * stride + i * step + c] =
+            (value(i - 2) + 4 * value(i - 1) + 6 * value(i) + 4 * value(i + 1) + value(i + 2)) / 16;
+        }
+      }
+    };
+    blur(4, w, w * 4, h);
+    blur(w * 4, h, 4, w);
+    context.putImageData(picture, 0, 0);
+    return small;
   };
 
   // The photograph on show, at the size it is on the screen. False until it
@@ -312,7 +479,7 @@
     const width = Math.round(across * less), height = Math.round(down * less);
     const shown = `${name} ${image.currentSrc} ${left} ${top} ${across} ${down}`;
     if (photo.shown !== shown) {
-      const { canvas, gl } = photo;
+      const { canvas, gl, at } = photo;
       canvas.width = width;
       canvas.height = height;
       canvas.style.left = `${left / ratio - frame.left - window.scrollX}px`;
@@ -321,23 +488,20 @@
       canvas.style.height = `${down / ratio}px`;
       gl.viewport(0, 0, width, height);
       // Let the browser shrink the photograph, as it does for the page.
-      const shrunk = document.createElement('canvas');
-      shrunk.width = width;
-      shrunk.height = height;
-      const context = shrunk.getContext('2d');
-      context.imageSmoothingQuality = 'high';
-      context.drawImage(image, 0, 0, width, height);
+      const shrunk = shrink(image, width, height);
       setTexture(0, shrunk);
       setTexture(1, map);
-      gl.uniform2f(photo.size, width, height);
-      gl.uniform1f(photo.reach, min(0.5, box.width / FRONT));
+      setTexture(2, soften(shrunk));
+      const text = copy.getBoundingClientRect();
+      gl.uniform2f(at.size, width, height);
+      gl.uniform2f(at.place, box.left - text.left, box.top - text.top);
+      gl.uniform2f(at.extent, box.width, box.height);
       photo.shown = shown;
       if (!canvas.isConnected) figure.append(canvas);
     }
     return true;
   };
 
-  let photoLag = 0;             // s for a gust to get from the words to the photograph
   const drawPhoto = () => {
     let most = 0;
     for (const value of past) most = max(most, abs(value));
@@ -346,24 +510,20 @@
       if (photo) photo.canvas.style.visibility = 'hidden';
       return moving;
     }
-    const { gl, canvas } = photo;
-    gl.uniform4fv(photo.past, past);
-    gl.uniform1f(photo.time, clock % 1000);
+    const { gl, canvas, at } = photo;
+    gl.uniform4fv(at.past, past);
+    gl.uniform1f(at.time, clock);
+    gl.uniform1f(at.since, (count % HISTORY_STEP) * STEP);
+    gl.uniform1f(at.front, front);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     canvas.style.visibility = 'visible';
     canvas.style.opacity = min(1, most / 0.03).toFixed(3);
     return moving;
   };
 
-  // What reaches the photograph left the words photoLag ago.
-  const delay = [];
   const stepPast = () => {
-    delay.push([branches[0].x, branches[1].x, branches[2].x, power]);
-    if (delay.length > max(1, Math.round(photoLag / (STEP * HISTORY_STEP)))) {
-      past.copyWithin(4, 0, past.length - 4);
-      past.set(delay.shift(), 0);
-      while (delay.length > Math.round(photoLag / (STEP * HISTORY_STEP)) + 1) delay.shift();
-    }
+    past.copyWithin(4, 0, past.length - 4);
+    past.set([branches[0].x, branches[1].x, branches[2].x, power], 0);
   };
 
   // --- Running it ----------------------------------------------------------
@@ -375,11 +535,11 @@
     cancelAnimationFrame(frame);
     frame = 0;
     held = false;
-    power = blowUntil = strength = owed = 0;
+    power = blowUntil = strength = stir = owed = 0;
+    clock = 90 * random();
     for (const s of branches) s.x = s.v = 0;
     past.fill(0);
     powers.fill(0);
-    delay.length = 0;
     settleLetters();
     if (photo) photo.canvas.style.visibility = 'hidden';
   };
@@ -387,6 +547,7 @@
   const tick = now => {
     owed = min(0.1, owed + (last ? (now - last) / 1000 : STEP));
     last = now;
+    feelWind();
     while (owed >= STEP) {
       owed -= STEP;
       stepWind();
@@ -395,9 +556,9 @@
     }
     const lettersMove = drawLetters();
     const photoMoves = drawPhoto();
-    const blowing = held || clock < blowUntil || power > 0;
-    if (loose && !blowing && !lettersMove) settleLetters();
-    if (blowing || lettersMove || photoMoves || delay.some(d => d[3] > 0.002)) {
+    const windy = blowing() || power > 0;
+    if (loose && !windy && !lettersMove && powerAgo(1.8) < 0.002) settleLetters();
+    if (windy || loose || photoMoves) {
       frame = requestAnimationFrame(tick);
     } else {
       calm();
@@ -410,10 +571,11 @@
     if (reducedMotion.matches || document.hidden) return;
     clearTimeout(breezeTimer);
     const from = copy.getBoundingClientRect(), to = figure.getBoundingClientRect();
-    // Beside the words, or under them on a phone.
-    photoLag = min(0.7, (to.left >= from.right ? to.left - from.left : from.width * 0.4) / FRONT);
-    strength = max(force, clock < blowUntil || held ? strength : 0);
+    front = to.left >= from.right ? ACROSS : DOWN;
+    if (!blowing()) { began = clock; strength = 0; }
+    strength = max(force, strength);
     blowUntil = max(blowUntil, clock + seconds);
+    if (element === copy) stir = 0.8;
     if (!loose || element === copy) loosen(element);
     readyPhoto();
     if (!frame) { last = 0; frame = requestAnimationFrame(tick); }
@@ -431,8 +593,8 @@
 
   words.addEventListener('pointerenter', event => {
     if (event.pointerType === 'touch') return;
-    held = !reducedMotion.matches;
     blow(copy, GUST, GUST_HOLD);
+    held = !reducedMotion.matches;
   });
   words.addEventListener('pointerleave', () => { held = false; });
   words.addEventListener('click', () => blow(copy, GUST, TAP_HOLD));
