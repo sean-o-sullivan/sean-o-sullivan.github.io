@@ -306,7 +306,7 @@ nav {
     width: clamp(110px, 24vw, 230px);
     transform: translate(-50%, -50%);
     display: grid;
-    grid-template-rows: 12px 20px;
+    grid-template-rows: 14px 20px;
     align-items: center;
     color: var(--theme-text);
     line-height: 1;
@@ -314,20 +314,21 @@ nav {
 }
 
 .portfolio-audio-player__ticker {
-    height: 12px;
+    height: 14px;
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
     text-align: center;
-    line-height: 12px;
+    line-height: 14px;
 }
 
 .portfolio-audio-player__track {
     display: inline-block;
     color: var(--theme-faint);
     font-size: 10px;
-    line-height: 12px;
+    line-height: 14px;
     text-decoration: none;
+    vertical-align: top;
     white-space: nowrap;
     will-change: transform;
 }

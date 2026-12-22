@@ -1016,6 +1016,7 @@
 /* Experience: positions and roles, a plain list under the three columns.
  * experience-timeline.js spaces the entries by date and draws their spans. */
 .experience-section {
+  scroll-margin-top: 40px;  /* the opening links here */
   padding-bottom: clamp(64px, 9vw, 112px);
 }
 

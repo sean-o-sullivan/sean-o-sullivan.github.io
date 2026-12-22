@@ -1,33 +1,24 @@
 (() => {
-  const STORAGE_KEY = 'portfolioMusicStateV5';
+  const STORAGE_KEY = 'portfolioMusicStateV6';
   const DEFAULT_VOLUME = 1 / 3;
-  const MAX_OUTPUT_VOLUME = 0.45;
+  const MAX_OUTPUT_VOLUME = 1;
   const HANDOFF_MAX_AGE_MS = 15000;
+  // Recordings of places, each on a loop. Credits are in static/audio/CREDITS.md.
   const tracks = [
     {
-      title: 'Cartoon, Jéja — On & On (feat. Daniel Levi)',
-      src: '/static/audio/cartoon-jeja-on-and-on.mp3',
-      url: 'https://ncs.io/onandon'
+      title: 'Dawn chorus, England · squashy555',
+      src: '/static/audio/dawn-chorus.mp3',
+      url: 'https://freesound.org/people/squashy555/sounds/573080/'
     },
     {
-      title: 'Ross Bugden — Algoma',
-      src: '/static/audio/ross-bugden-algoma.mp3',
-      url: 'https://soundcloud.com/rossbugden/migration'
+      title: 'Rainforest rain, Costa Rica · tim.kahn',
+      src: '/static/audio/rainforest-rain.mp3',
+      url: 'https://freesound.org/people/tim.kahn/sounds/183162/'
     },
     {
-      title: 'El Equipo Del Norte — Bossa Cara',
-      src: '/static/audio/el-equipo-del-norte-bossa-cara.mp3',
-      url: 'https://www.epidemicsound.com/track/72kZ9Qi5Q4/'
-    },
-    {
-      title: 'Lupus Nocte — Howling',
-      src: '/static/audio/lupus-nocte-howling.mp3',
-      url: 'https://www.epidemicsound.com/music/tracks/dd9e3e35-43a1-355f-8fac-a1b5b8294e54/'
-    },
-    {
-      title: 'Cartoon, Jéja — Why We Lose (feat. Coleman Trapp)',
-      src: '/static/audio/cartoon-jeja-why-we-lose.mp3',
-      url: 'https://ncs.io/whywelose'
+      title: 'Woodland stream, France · gluckose',
+      src: '/static/audio/stream.mp3',
+      url: 'https://freesound.org/people/gluckose/sounds/333987/'
     }
   ];
 
@@ -91,7 +82,8 @@
   let pendingHandoffAt = null;
   let handoffRequested = false;
 
-  audio.preload = 'auto';
+  audio.preload = 'metadata';
+  audio.loop = true;
 
   const outputVolumeFor = sliderVolume =>
     Math.min(1, sliderVolume ** 2 * MAX_OUTPUT_VOLUME);
@@ -171,13 +163,13 @@
 
     if (toggle) {
       toggle.textContent = isPlaying ? 'Ⅱ' : '▶';
-      toggle.setAttribute('aria-label', isPlaying ? 'Pause music' : 'Play music');
-      toggle.title = isPlaying ? 'Pause music' : 'Play music';
+      toggle.setAttribute('aria-label', isPlaying ? 'Pause the sound' : 'Play the sound');
+      toggle.title = isPlaying ? 'Pause the sound' : 'Play the sound';
     }
 
     if (volume) {
       volume.value = String(state.volume);
-      volume.title = `Music volume: ${Math.round(state.volume * 100)}%`;
+      volume.title = `Volume: ${Math.round(state.volume * 100)}%`;
     }
 
     startTicker(root);
@@ -261,7 +253,7 @@
       state.volume = Math.min(1, Math.max(0, volume));
       state.volumeWasSet = true;
       audio.volume = outputVolumeFor(state.volume);
-      event.currentTarget.title = `Music volume: ${Math.round(state.volume * 100)}%`;
+      event.currentTarget.title = `Volume: ${Math.round(state.volume * 100)}%`;
       saveState();
     });
     renderPlayer(root);
@@ -291,8 +283,7 @@
       }
 
       if (Number.isFinite(audio.duration) && resumeTime >= audio.duration) {
-        loadTrack(state.index + 1, resumeTime - audio.duration, wantsPlayback);
-        return;
+        resumeTime %= audio.duration;
       }
 
       const maximum = Number.isFinite(audio.duration)
@@ -328,7 +319,6 @@
     saveState(true);
   });
 
-  audio.addEventListener('ended', nextTrack);
   window.addEventListener('resize', renderAll);
   window.addEventListener('pagehide', () => saveState(true, handoffRequested, true));
   window.addEventListener('pageshow', event => {
@@ -356,11 +346,6 @@
     }
 
     if (!wantsPlayback) return;
-
-    if (audio.ended) {
-      nextTrack();
-      return;
-    }
 
     if (audio.paused) attemptPlay();
   });
