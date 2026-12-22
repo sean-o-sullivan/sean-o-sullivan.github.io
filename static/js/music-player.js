@@ -7,16 +7,19 @@
   const tracks = [
     {
       title: 'Dawn chorus, England · squashy555',
+      symbol: 'birds',
       src: '/static/audio/dawn-chorus.mp3',
       url: 'https://freesound.org/people/squashy555/sounds/573080/'
     },
     {
       title: 'Rainforest rain, Costa Rica · tim.kahn',
+      symbol: 'rain',
       src: '/static/audio/rainforest-rain.mp3',
       url: 'https://freesound.org/people/tim.kahn/sounds/183162/'
     },
     {
       title: 'Woodland stream, France · gluckose',
+      symbol: 'stream',
       src: '/static/audio/stream.mp3',
       url: 'https://freesound.org/people/gluckose/sounds/333987/'
     }
@@ -85,10 +88,16 @@
   audio.preload = 'metadata';
   audio.loop = true;
 
-  const outputVolumeFor = sliderVolume =>
-    Math.min(1, sliderVolume ** 2 * MAX_OUTPUT_VOLUME);
+  // A phone has no slider here, only its own volume buttons.
+  const noSlider = window.matchMedia('(max-width: 820px)');
+  const outputVolumeFor = sliderVolume => noSlider.matches
+    ? MAX_OUTPUT_VOLUME
+    : Math.min(1, sliderVolume ** 2 * MAX_OUTPUT_VOLUME);
 
   audio.volume = outputVolumeFor(state.volume);
+  noSlider.addEventListener?.('change', () => {
+    audio.volume = outputVolumeFor(state.volume);
+  });
 
   const saveState = (captureTime = false, markHandoff = false, markHidden = false) => {
     if (captureTime && Number.isFinite(audio.currentTime)) {
@@ -161,8 +170,14 @@
       label.title = track.title;
     }
 
+    root.toggleAttribute('data-playing', isPlaying);
+    root.querySelectorAll('[data-audio-symbol]').forEach(symbol => {
+      symbol.toggleAttribute('hidden', symbol.dataset.audioSymbol !== track.symbol);
+    });
+
     if (toggle) {
-      toggle.textContent = isPlaying ? 'Ⅱ' : '▶';
+      const glyph = toggle.querySelector('[data-audio-glyph]');
+      if (glyph) glyph.textContent = isPlaying ? 'Ⅱ' : '▶';
       toggle.setAttribute('aria-label', isPlaying ? 'Pause the sound' : 'Play the sound');
       toggle.title = isPlaying ? 'Pause the sound' : 'Play the sound';
     }
@@ -177,8 +192,11 @@
 
   const renderAll = () => mountedPlayers.forEach(renderPlayer);
 
-  const attemptPlay = () => {
-    if (!wantsPlayback || playAttemptInFlight || audio.readyState === 0) return;
+  // A tap has to start the sound itself: iPhones may load nothing until then,
+  // and refuse a play() that comes later.
+  const attemptPlay = ({ tapped = false } = {}) => {
+    if (!wantsPlayback || playAttemptInFlight) return;
+    if (audio.readyState === 0 && !tapped) return;
 
     const generation = loadGeneration;
     playAttemptInFlight = true;
@@ -227,7 +245,7 @@
     if (!isPlaying) {
       wantsPlayback = true;
       state.playing = true;
-      attemptPlay();
+      attemptPlay({ tapped: true });
       return;
     }
 
@@ -240,13 +258,24 @@
     dispatchPlaybackState();
   };
 
-  const nextTrack = () => loadTrack(state.index + 1, 0, true);
+  const nextTrack = () => {
+    loadTrack(state.index + 1, 0, true);
+    attemptPlay({ tapped: true });
+  };
+
+  // The lock screen names the place and who recorded it.
+  const describeSession = () => {
+    if (!navigator.mediaSession || typeof MediaMetadata !== 'function') return;
+    const [title, artist] = tracks[state.index].title.split(' · ');
+    navigator.mediaSession.metadata = new MediaMetadata({ title, artist });
+  };
 
   const mount = root => {
     if (!root || mountedPlayers.has(root)) return;
 
     mountedPlayers.add(root);
     root.querySelector('[data-audio-toggle]')?.addEventListener('click', togglePlayback);
+    root.querySelector('[data-audio-symbols]')?.addEventListener('click', togglePlayback);
     root.querySelector('[data-audio-next]')?.addEventListener('click', nextTrack);
     root.querySelector('[data-audio-volume]')?.addEventListener('input', event => {
       const volume = Number(event.currentTarget.value);
@@ -299,6 +328,7 @@
   });
 
   audio.addEventListener('play', () => {
+    describeSession();
     isPlaying = true;
     state.playing = true;
     renderAll();
@@ -372,15 +402,25 @@
       saveState(true);
     }
   }, true);
-  document.addEventListener('pointerdown', event => {
+  // Carry on from the last page at the first touch, if the browser would not
+  // let the sound start by itself. A touch only counts once it is a click.
+  ['pointerdown', 'click'].forEach(type => document.addEventListener(type, event => {
     if (
       !wantsPlayback ||
       isPlaying ||
       event.target.closest('[data-portfolio-audio-player]')
     ) return;
 
-    attemptPlay();
-  }, true);
+    attemptPlay({ tapped: type === 'click' });
+  }, true));
+
+  try {
+    navigator.mediaSession?.setActionHandler('play', () => { if (!isPlaying) togglePlayback(); });
+    navigator.mediaSession?.setActionHandler('pause', () => { if (isPlaying) togglePlayback(); });
+    navigator.mediaSession?.setActionHandler('nexttrack', nextTrack);
+  } catch {
+    // The player's own buttons still work.
+  }
 
   window.PortfolioMusic = {
     mount,

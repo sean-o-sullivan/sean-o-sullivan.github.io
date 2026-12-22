@@ -425,9 +425,95 @@ nav {
     background: var(--theme-track-thumb);
 }
 
+.portfolio-audio-player__symbols,
+.portfolio-audio-player__controls svg {
+    display: none;
+}
+
+/* On a phone: a symbol of the sound, over play and next. */
 @media (max-width: 820px) {
     .portfolio-audio-player {
+        width: 88px;
+        height: 56px;
+        grid-template-rows: 27px 29px;
+        align-items: stretch;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .portfolio-audio-player__ticker,
+    .portfolio-audio-player__controls input[type="range"],
+    .portfolio-audio-player__controls button > span {
         display: none;
+    }
+
+    .portfolio-audio-player svg {
+        display: block;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .portfolio-audio-player__symbols {
+        display: grid;
+        place-items: end center;
+        opacity: 0.45;
+        cursor: pointer;
+        transition: opacity 0.3s ease;
+    }
+
+    .portfolio-audio-player[data-playing] .portfolio-audio-player__symbols {
+        opacity: 1;
+    }
+
+    .portfolio-audio-player__symbols svg {
+        width: 21px;
+        height: 21px;
+        stroke-width: 1.5;
+    }
+
+    .portfolio-audio-player__controls {
+        gap: 0;
+    }
+
+    .portfolio-audio-player__controls button {
+        display: grid;
+        flex: 0 0 44px;
+        height: 29px;
+        padding: 4px 8px 0;     /* the finger gets 44px, the pair stays close */
+        place-items: start end;
+        border-radius: 8px;
+        touch-action: manipulation;
+    }
+
+    .portfolio-audio-player__controls [data-audio-next] {
+        place-items: start;
+    }
+
+    .portfolio-audio-player__controls svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .portfolio-audio-player .portfolio-audio-player__play {
+        fill: currentColor;
+    }
+
+    .portfolio-audio-player .portfolio-audio-player__pause {
+        stroke-width: 3;
+    }
+
+    .portfolio-audio-player svg[hidden],
+    .portfolio-audio-player[data-playing] .portfolio-audio-player__play,
+    .portfolio-audio-player:not([data-playing]) .portfolio-audio-player__pause {
+        display: none;
+    }
+}
+
+@media (max-width: 820px) and (hover: none) {
+    .portfolio-audio-player__controls button:hover {
+        background: transparent;
     }
 }
 
