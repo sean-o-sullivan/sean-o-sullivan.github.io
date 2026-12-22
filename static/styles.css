@@ -374,6 +374,11 @@ nav {
     stroke-width: 3;
 }
 
+/* Drawn smaller than the symbol, so its line is wider to look as heavy. */
+.portfolio-audio-player [data-audio-next] svg {
+    stroke-width: 2.3;
+}
+
 .portfolio-audio-player svg[hidden],
 .portfolio-audio-player[data-playing] .portfolio-audio-player__play,
 .portfolio-audio-player:not([data-playing]) .portfolio-audio-player__pause {
