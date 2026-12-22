@@ -298,70 +298,86 @@ nav {
 }
 
 
-/* Persistent music player */
+/* The ambient player: a symbol of the sound, over play and next. */
 .portfolio-audio-player {
     position: absolute;
-    top: 50%;
+    top: 0;
     left: 50%;
-    width: clamp(110px, 24vw, 230px);
-    transform: translate(-50%, -50%);
+    width: 88px;
+    height: 56px;
+    transform: translateX(-50%);
     display: grid;
-    grid-template-rows: 14px 20px;
-    align-items: center;
+    grid-template-rows: 27px 29px;
     color: var(--theme-text);
     line-height: 1;
     z-index: 2;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.portfolio-audio-player__ticker {
-    height: 14px;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-align: center;
-    line-height: 14px;
+.portfolio-audio-player svg {
+    display: block;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
-.portfolio-audio-player__track {
-    display: inline-block;
-    color: var(--theme-faint);
-    font-size: 10px;
-    line-height: 14px;
-    text-decoration: none;
-    vertical-align: top;
-    white-space: nowrap;
-    will-change: transform;
+.portfolio-audio-player__symbols {
+    display: grid;
+    place-items: end center;
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity 0.3s ease;
 }
 
-.portfolio-audio-player__track:hover {
-    color: var(--theme-text);
-    text-decoration: underline;
+.portfolio-audio-player[data-playing] .portfolio-audio-player__symbols {
+    opacity: 1;
+}
+
+.portfolio-audio-player__symbols svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.5;
 }
 
 .portfolio-audio-player__controls {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 4px;
+    gap: 7px;
 }
 
 .portfolio-audio-player__controls button {
-    width: 19px;
-    height: 19px;
+    display: grid;
+    width: 24px;
+    height: 24px;
     padding: 0;
+    place-items: center;
     border: 0;
     border-radius: 50%;
     background: transparent;
     color: var(--theme-text);
-    font: inherit;
-    font-size: 11px;
-    line-height: 19px;
-    text-align: center;
     cursor: pointer;
+    touch-action: manipulation;
 }
 
-.portfolio-audio-player__controls [data-audio-next] {
-    font-size: 18px;
+.portfolio-audio-player__controls svg {
+    width: 15px;
+    height: 15px;
+}
+
+.portfolio-audio-player .portfolio-audio-player__play {
+    fill: currentColor;
+}
+
+.portfolio-audio-player .portfolio-audio-player__pause {
+    stroke-width: 3;
+}
+
+.portfolio-audio-player svg[hidden],
+.portfolio-audio-player[data-playing] .portfolio-audio-player__play,
+.portfolio-audio-player:not([data-playing]) .portfolio-audio-player__pause {
+    display: none;
 }
 
 .portfolio-audio-player__controls button:hover,
@@ -370,15 +386,56 @@ nav {
 }
 
 .portfolio-audio-player__controls button:focus-visible,
-.portfolio-audio-player__controls input:focus-visible,
-.portfolio-audio-player__track:focus-visible {
+.portfolio-audio-player__about :focus-visible {
     outline: 1px solid var(--theme-faint);
     outline-offset: 2px;
 }
 
-.portfolio-audio-player__controls input[type="range"] {
-    width: clamp(42px, 6vw, 66px);
-    height: 10px;
+/* With the pointer on the player: its name, place and author beside the
+ * symbol, and the volume beside the buttons. */
+.portfolio-audio-player__about {
+    position: absolute;
+    top: 0;
+    left: 100%;
+    display: grid;
+    grid-template-rows: 27px 24px;
+    align-items: center;
+    height: 56px;
+    padding-right: 16px;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease, visibility 0s 0.2s;
+}
+
+.portfolio-audio-player:hover .portfolio-audio-player__about {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+}
+
+.portfolio-audio-player:has(:focus-visible) .portfolio-audio-player__about {
+    visibility: visible;
+    opacity: 1;
+    transition-delay: 0s;
+}
+
+.portfolio-audio-player__about a {
+    align-self: end;
+    padding-bottom: 5px;
+    color: var(--theme-faint);
+    font-size: 12px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.portfolio-audio-player__about a:hover {
+    color: var(--theme-text);
+    text-decoration: underline;
+}
+
+.portfolio-audio-player__about input[type="range"] {
+    width: 66px;
+    height: 16px;
     margin: 0;
     padding: 0;
     appearance: none;
@@ -387,13 +444,13 @@ nav {
     cursor: pointer;
 }
 
-.portfolio-audio-player__controls input[type="range"]::-webkit-slider-runnable-track {
+.portfolio-audio-player__about input[type="range"]::-webkit-slider-runnable-track {
     height: 2px;
     border-radius: 999px;
     background: var(--theme-track);
 }
 
-.portfolio-audio-player__controls input[type="range"]::-webkit-slider-thumb {
+.portfolio-audio-player__about input[type="range"]::-webkit-slider-thumb {
     width: 7px;
     height: 7px;
     margin-top: -2.5px;
@@ -404,20 +461,20 @@ nav {
     background: var(--theme-track-thumb);
 }
 
-.portfolio-audio-player__controls input[type="range"]::-moz-range-track {
+.portfolio-audio-player__about input[type="range"]::-moz-range-track {
     height: 2px;
     border: 0;
     border-radius: 999px;
     background: var(--theme-track);
 }
 
-.portfolio-audio-player__controls input[type="range"]::-moz-range-progress {
+.portfolio-audio-player__about input[type="range"]::-moz-range-progress {
     height: 2px;
     border-radius: 999px;
     background: var(--theme-track-thumb);
 }
 
-.portfolio-audio-player__controls input[type="range"]::-moz-range-thumb {
+.portfolio-audio-player__about input[type="range"]::-moz-range-thumb {
     width: 7px;
     height: 7px;
     border: 0;
@@ -425,95 +482,40 @@ nav {
     background: var(--theme-track-thumb);
 }
 
-.portfolio-audio-player__symbols,
-.portfolio-audio-player__controls svg {
-    display: none;
-}
-
-/* On a phone: a symbol of the sound, over play and next. */
-@media (max-width: 820px) {
-    .portfolio-audio-player {
-        width: 88px;
-        height: 56px;
-        grid-template-rows: 27px 29px;
-        align-items: stretch;
-        -webkit-tap-highlight-color: transparent;
-    }
-
-    .portfolio-audio-player__ticker,
-    .portfolio-audio-player__controls input[type="range"],
-    .portfolio-audio-player__controls button > span {
-        display: none;
-    }
-
-    .portfolio-audio-player svg {
-        display: block;
-        fill: none;
-        stroke: currentColor;
-        stroke-width: 1.7;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .portfolio-audio-player__symbols {
-        display: grid;
-        place-items: end center;
-        opacity: 0.45;
-        cursor: pointer;
-        transition: opacity 0.3s ease;
-    }
-
-    .portfolio-audio-player[data-playing] .portfolio-audio-player__symbols {
-        opacity: 1;
-    }
-
-    .portfolio-audio-player__symbols svg {
-        width: 21px;
-        height: 21px;
-        stroke-width: 1.5;
-    }
-
+/* A finger gets 44px; the pair stays close. */
+@media (max-width: 820px), (pointer: coarse) {
     .portfolio-audio-player__controls {
         gap: 0;
     }
 
     .portfolio-audio-player__controls button {
-        display: grid;
         flex: 0 0 44px;
         height: 29px;
-        padding: 4px 8px 0;     /* the finger gets 44px, the pair stays close */
+        padding: 4px 8px 0;
         place-items: start end;
         border-radius: 8px;
-        touch-action: manipulation;
     }
 
     .portfolio-audio-player__controls [data-audio-next] {
         place-items: start;
     }
+}
 
-    .portfolio-audio-player__controls svg {
-        width: 15px;
-        height: 15px;
-    }
-
-    .portfolio-audio-player .portfolio-audio-player__play {
-        fill: currentColor;
-    }
-
-    .portfolio-audio-player .portfolio-audio-player__pause {
-        stroke-width: 3;
-    }
-
-    .portfolio-audio-player svg[hidden],
-    .portfolio-audio-player[data-playing] .portfolio-audio-player__play,
-    .portfolio-audio-player:not([data-playing]) .portfolio-audio-player__pause {
+/* No room for words here, and a phone has its own volume buttons. */
+@media (max-width: 820px) {
+    .portfolio-audio-player__about {
         display: none;
     }
 }
 
-@media (max-width: 820px) and (hover: none) {
+@media (hover: none) {
     .portfolio-audio-player__controls button:hover {
         background: transparent;
+    }
+
+    .portfolio-audio-player[data-playing] .portfolio-audio-player__about {
+        visibility: visible;
+        opacity: 1;
     }
 }
 

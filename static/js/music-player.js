@@ -123,41 +123,6 @@
     }));
   };
 
-  const stopTicker = root => {
-    root._tickerAnimation?.cancel();
-    root._tickerAnimation = null;
-  };
-
-  const startTicker = root => {
-    const ticker = root.querySelector('.portfolio-audio-player__ticker');
-    const label = root.querySelector('[data-audio-track]');
-    if (!ticker || !label) return;
-
-    stopTicker(root);
-    label.style.transform = '';
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    requestAnimationFrame(() => {
-      const distance = Math.ceil(label.scrollWidth - ticker.clientWidth);
-      if (distance <= 2) return;
-
-      root._tickerAnimation = label.animate(
-        [
-          { transform: 'translateX(0)' },
-          { transform: `translateX(-${distance}px)` }
-        ],
-        {
-          duration: Math.max(4500, distance * 55),
-          delay: 700,
-          direction: 'alternate',
-          iterations: Infinity,
-          easing: 'ease-in-out'
-        }
-      );
-    });
-  };
-
   const renderPlayer = root => {
     const track = tracks[state.index];
     const label = root.querySelector('[data-audio-track]');
@@ -167,7 +132,6 @@
     if (label) {
       label.textContent = track.title;
       label.href = track.url;
-      label.title = track.title;
     }
 
     root.toggleAttribute('data-playing', isPlaying);
@@ -176,18 +140,13 @@
     });
 
     if (toggle) {
-      const glyph = toggle.querySelector('[data-audio-glyph]');
-      if (glyph) glyph.textContent = isPlaying ? 'Ⅱ' : '▶';
       toggle.setAttribute('aria-label', isPlaying ? 'Pause the sound' : 'Play the sound');
-      toggle.title = isPlaying ? 'Pause the sound' : 'Play the sound';
     }
 
     if (volume) {
       volume.value = String(state.volume);
       volume.title = `Volume: ${Math.round(state.volume * 100)}%`;
     }
-
-    startTicker(root);
   };
 
   const renderAll = () => mountedPlayers.forEach(renderPlayer);
@@ -349,7 +308,6 @@
     saveState(true);
   });
 
-  window.addEventListener('resize', renderAll);
   window.addEventListener('pagehide', () => saveState(true, handoffRequested, true));
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;

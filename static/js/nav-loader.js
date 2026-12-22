@@ -46,7 +46,7 @@ const loadPortfolioMusic = () => {
         script.addEventListener('error', reject, { once: true });
 
         if (!existingScript) {
-            script.src = '/static/js/music-player.js?v=16';
+            script.src = '/static/js/music-player.js?v=17';
             script.dataset.portfolioMusicScript = '';
             document.head.append(script);
         }
@@ -111,7 +111,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     try {
         // Attempt to fetch the navbar HTML content
-        const response = await fetch('/static/navbar.html?v=10', { cache: 'no-store' });
+        const response = await fetch('/static/navbar.html?v=11', { cache: 'no-store' });
         if (!response.ok) {
             throw new Error(`Failed to load navbar: ${response.status}`);
         }

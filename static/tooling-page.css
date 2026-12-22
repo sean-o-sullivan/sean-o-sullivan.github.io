@@ -604,16 +604,16 @@
 }
 
 .twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls button:focus-visible,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls input:focus-visible,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__track:focus-visible {
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input:focus-visible,
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about a:focus-visible {
   outline-color: #fff;
 }
 
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls input[type="range"]::-webkit-slider-runnable-track,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls input[type="range"]::-webkit-slider-thumb,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls input[type="range"]::-moz-range-track,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls input[type="range"]::-moz-range-progress,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls input[type="range"]::-moz-range-thumb {
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-webkit-slider-runnable-track,
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-webkit-slider-thumb,
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-moz-range-track,
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-moz-range-progress,
+.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-moz-range-thumb {
   background: #fff;
 }
 
