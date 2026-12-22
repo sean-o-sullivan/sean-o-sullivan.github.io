@@ -61,10 +61,10 @@
             <time datetime="2026-12-09">9 Dec 2026</time>
             <div class="note-body">
               <p><b>Models review Burrito</b> By 9 December Burrito was laid out and I wanted to order it. I thought it worked, and I didn&#x27;t expect a last review to catch anything.</p>
-              <p>An AI model had routed the board. I think its review has to come from a separate session whose only job is to attack the design. Four sessions read the finished board, one each for power, the processors and buses, the recovery charges and arming, and manufacture. A fifth session then checked the serious findings against the board before anything changed.</p>
+              <p>An AI model had routed the board. I think its review has to come from a separate session whose only job is to attack the design. Four sessions read the finished board, one each for power, the processors and buses, the recovery charges and arming, and manufacture. The session I was working in then checked five of the six serious findings against the board before anything changed. I accepted the sixth as it stood.</p>
               <p>They found nothing that would leave the board dead or unsafe, and a lot that I had missed. One was the watchdog, a chip that resets the processor when its software stops. It had no way to be switched off, so it would have kept resetting a new board while we tried to load its first software. The changes went into the board on 10 December.</p>
               <p>I posted the prompts to the team, and they are in the Ogma 2 repository. Churro had the same kind of review on 17 December, from three sessions.</p>
-              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#burrito-skills">Burrito&#x27;s rules become two skills</a> (14 Dec 2026)</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#burrito-skills">Burrito&#x27;s rules become two skills</a> (14 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="two-boards">
@@ -73,8 +73,8 @@
               <p><b>Cutting the flight computer down</b> Ogma 2, the second revision of our flight computer, has two core boards. Burrito is the flight computer and Churro is the power board. Churro has no microcontroller and is only an extension of Burrito, which reads its sensors over I2C. We kept it a separate board so that Burrito could be finished and ordered while Churro could still change, for example if the propulsion controller turned out to need a different voltage or current on its own rail.</p>
               <p>At first the two boards were to mate through a large eight-contact Samtec connector carrying both power and signals. It took up the whole bottom side of Burrito, so at the end of November we deleted it. Churro now powers Burrito through Burrito&#x27;s 2S battery connector, and the signals have their own small I2C connector. Burrito has one build whether a battery or Churro powers it. Burrito itself is unlikely to change, and other boards can plug into that I2C connector in future.</p>
               <p>Burrito does a lot, so I weighed splitting it into a board for each function, as some larger teams do. The gain is that when something breaks on launch day you swap only that part of the avionics. I am one person on these boards, and we don&#x27;t have enough people to split the way those teams do. I also suspected that teams with many boards swap them so often partly because many boards duplicate a lot between them. Burrito stayed one board.</p>
-              <p>A teammate then challenged its power and switching circuitry. Our rule is that every extra part needs a named job and a test. I questioned each part of that circuitry and deleted 67 components. Burrito had been heading for 80 × 160 mm and was placed at 60 × 127 mm.</p>
-              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026)</p>
+              <p>A teammate then challenged its power and switching circuitry. Our rule is that every extra part needs a named job and a test. I questioned each part of that circuitry and deleted 67 components. A second pass at the start of December took out nearly as many again, and Burrito went from 566 components to 436, counting test points. It had been heading for 80 × 160 mm and was placed at 60 × 127 mm.</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#what-can-carries">What CAN carries</a> (2 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="standing-rules">
@@ -89,7 +89,7 @@
           <li class="note" id="first-avionics-session">
             <time datetime="2026-11-19">19 Nov 2026</time>
             <div class="note-body">
-              <p><b>First avionics session</b> I planned the first avionics session in two parts. First I would explain the avionics architecture for EuRoC, the European Rocketry Challenge in Portugal in October. Then I would build Salsa, the active control board, from start to finish while people watched.</p>
+              <p><b>First avionics session</b> I planned the first avionics session in two parts. First I would explain the avionics architecture for EuRoC, the European Rocketry Challenge in Portugal in October. Then I would build Salsa, the active control board, from start to finish while people watched. We only got through the first part. I showed how I work at the build session the following Tuesday, on Burrito.</p>
               <p>At the close people had put their names against projects. I set one owner for each project. The owner holds the whole picture and makes the final calls, and helpers own parts of it. I want the people building a board to ask its integration questions for themselves, and I expect the owner to be the one who asks.</p>
               <p>Each project was to get a short brief of what it has to do, what it connects to on Burrito and Churro, and what is decided and what is open. Each project has its own post in a projects forum. To join a project, come to a Tuesday build session, read the project&#x27;s forum post, and ask its owner for a part to own.</p>
               <p>Burrito and Churro are mine. Fajita (the propulsion controller), the two tank regulators and Salsa each have an owner.</p>
@@ -120,8 +120,8 @@
             <time datetime="2026-11-02">2 Nov 2026</time>
             <div class="note-body">
               <p><b>What CAN carries</b> When roll control got its own board in October, the plan was that Burrito would keep the sensors and stream what the control loop needs over CAN, the bus that links our boards. By the end of October the choice was between that and running the algorithm on Burrito and sending commands across.</p>
-              <p>I came to think that streaming at loop rate was wrong and that CAN should carry permissions and mode. I held that on principle. A board that runs its own loop goes safe when a message is late or lost. A loop fed over the bus needs every message to arrive on time. I had wondered whether the question only seemed hard because it depended on things we hadn&#x27;t settled, such as how far apart the boards sit.</p>
-              <p>The Ogma 2 design review of 5 November decided that CAN carries permissions, mode, slow state and health. The control loop runs on Salsa. Salsa carries the sensors its own loop needs. Burrito sends it one repeating message that says Safe, Active or Abort. If the message is stale or missing, Salsa treats it as Safe and puts its actuators to neutral.</p>
+              <p>I came to think that streaming at loop rate was wrong and that CAN should carry permissions and mode. I held that on principle. Each board should be able to look after itself when another one restarts. Burrito can take about half a second to restart, and a loop that runs over the bus stops when it does. I had wondered whether the question only seemed hard because it depended on things we hadn&#x27;t settled, such as how far apart the boards sit.</p>
+              <p>On 2 November I decided that CAN carries permissions, mode, slow state and health. The control loop runs on Salsa. Salsa carries the sensors its own loop needs. Burrito sends it one repeating message that says Safe, Active or Abort. If the message is stale or missing, Salsa treats it as Safe and puts its actuators to neutral.</p>
               <p>Propulsion works the same way. Fajita gives each tank regulator permission and a set point, the regulator runs its own loop on its own pressure sensor and valve, and only state and health come back.</p>
               <p class="note-links">See <a href="#roll-control">Roll control gets its own board</a> (13 Oct 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026)</p>
             </div>
@@ -148,10 +148,10 @@
             <time datetime="2026-08-28">28 Aug 2026</time>
             <div class="note-body">
               <p><b>Starting Ogma 2</b> Rev 1 was Ogma Rev 1.2, a stack of separate boards joined by a CAN bus. In February I had defended that modularity to reviewers as worth its cost in simplicity and mass.</p>
-              <p>On 15 August four of its boards flew together in an L1 rocket, sent live telemetry through launch and recovery and returned a valid log. The stack also appeared to reset its power around main ejection, and I thought a connector was the likely cause. The stack&#x27;s connectors had solder, flux and crimp faults. At one launch site the battery connector had powered the stack only when pressed.</p>
-              <p>Three days after the flight a teammate proposed one board in place of the stack. Every fault I had traced sat in a connector, either between boards or to the battery. One board has no connectors between its parts, and I no longer had a person for each board. I set Ogma 2 as one compact board.</p>
+              <p>On 15 August four of its boards flew together in an L1 rocket, sent live telemetry through launch and recovery and returned a valid log. The stack also appeared to reset its power around main ejection, and I thought a connector was the likely cause. The stack&#x27;s connectors had solder, flux and crimp faults. At the launch site that day the battery connector had powered the stack only when pressed.</p>
+              <p>Two days after the flight a teammate and I were talking about one board in place of the stack. The stack&#x27;s boards always fly together. Each one repeated the microcontroller, the power supply and CAN, and that took most of its space. One board has fewer points of failure, and it is easier to test than five. I no longer believed what I had told the reviewers in February, and I set Ogma 2 as one compact board.</p>
               <p>It has two microcontrollers because radio and GNSS work takes a variable time, and that work should not set the worst-case timing of the flight loop. The flight microcontroller owns sensing, flight state, logging and the pyro and servo channels. The communications microcontroller owns the radio, GNSS and telemetry, and it can fail while the flight one carries on.</p>
-              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#after-mach-26">After Mach-26</a> (11 Jul 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026)</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#after-mach-26">After Mach-26</a> (11 Jul 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026)</p>
             </div>
           </li>
           <li class="note" id="whiteboard">
@@ -166,9 +166,9 @@
           <li class="note" id="after-mach-26">
             <time datetime="2026-07-11">11 Jul 2026</time>
             <div class="note-body">
-              <p><b>After Mach-26</b> Going into Mach-26, a competition in Scotland in June, I believed the hardware we needed for it was already working. Rev 1 flew there and we got no flight data. The likely cause was a mix of a connector that lost power and firmware that wasn&#x27;t ready to log.</p>
-              <p>Mu, the muon detector payload, shorted. It sat too close to a hot heatsink, and its crystal expanded and pressed the sensor into the board. I could reproduce the short by tightening the crystal&#x27;s screws, so I knew the cause was pressure and heat and that the design itself worked.</p>
-              <p>I wondered how the best engineering teams run themselves, and thought we should rebuild the system that makes our projects. On 9 July an audit of the stack&#x27;s code, done before its next flight, gave the verdict that it was not ready to launch and that its pyros should not be armed. The lessons document for Ogma 2 opens with the rule that every critical subsystem must be isolatable, measurable and able to fail into a known state.</p>
+              <p><b>After Mach-26</b> The Mach-26 competition ran in Scotland from 29 June to 3 July. In May I had believed that the hardware we needed for it was already working. The last of Rev 1&#x27;s code went in on 29 and 30 June. It flew on 1 July, for the first time, and we got no flight data. I don&#x27;t know why for certain. I think it was a mix of lost power and firmware that wasn&#x27;t ready to log.</p>
+              <p>Mu, the muon detector payload, shorted. It sat close to a hot heatsink, and at first I blamed the heat. Its own log later showed about 46 °C in flight, and I had remembered 70 °C. What I could reproduce was pressure. Tightening the crystal&#x27;s screws bent the board and shorted the sensor. Once I had reseated the crystal and repaired the parts around it, Mu worked again.</p>
+              <p>I wondered how the best engineering teams run themselves, and thought we should rebuild the system that makes our projects. On 9 July I had an AI model audit the stack&#x27;s code before its next flight. Its verdict was that the stack was not ready to launch and that its pyros should not be armed. The lessons document for Ogma 2 opens with the rule that every critical subsystem must be isolatable, measurable and able to fail into a known state. In April I had left the code to others. From 11 to 15 July I reworked it on all five boards with AI models, for the flight on 15 August.</p>
               <p class="note-links">See <a href="#whiteboard">The whiteboard</a> (14 Aug 2026), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026), <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026)</p>
             </div>
           </li>
@@ -190,10 +190,10 @@
             </div>
           </li>
           <li class="note" id="review">
-            <time datetime="2026-02-04">4 Feb 2026</time>
+            <time datetime="2026-02-03">3 Feb 2026</time>
             <div class="note-body">
               <p><b>Posting the stack for review</b> Rev 1 began as round 60 mm boards held in a tensioned stack. Before ordering, I posted every board to a public PCB forum for review.</p>
-              <p>A reviewer pointed out that circuit boards creep under compression. A stack tensioned in a warm workshop can therefore lose about half its clamping force at a cold launch site. I changed the boards to 60 mm squares that slide into a printed board rail running along the flight axis, for better resistance to vibration. Boards in a rail are held by their edges, so nothing depends on tension along the stack. I also moved the power connectors to ones that lock.</p>
+              <p>A reviewer pointed out that circuit boards shrink in the cold and creep under compression. A stack tensioned in the workshop could lose about half its clamping force at a cold launch site. I changed the boards to 60 mm squares that slide into a printed board rail running along the flight axis, for better resistance to vibration. Boards in a rail are held by their edges, so nothing depends on tension along the stack. I also moved the power connectors to ones that lock.</p>
               <p>In the final review on 26 February reviewers questioned the modular design. I believed it was worth its cost. We had given up simplicity and mass so that several people could build boards in parallel, some of them their first, and so that modules such as telemetry could be reused in payloads without redesigning the core. We ordered the boards and parts in the last week of March.</p>
               <p class="note-links">See <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026), <a href="#model-review">Models review Burrito</a> (9 Dec 2026)</p>
             </div>
@@ -209,8 +209,8 @@
           <li class="note" id="ten-flights">
             <time datetime="2026-01-18">18 Jan 2026</time>
             <div class="note-body">
-              <p><b>The ten-launch rule</b> The Mach competitions fly under the safety code and insurance of UKRA, the UK Rocketry Association. A team&#x27;s own flight computer may fire deployment there only once UKRA&#x27;s safety and technical committee has approved it, and approval takes ten launches. Until then the computer that fires deployment has to be a bought one. A student-built computer may not run experimental control such as airbrakes or canards before it is approved either.</p>
-              <p>Tripoli, another launch body, sets no flight count for home-built electronics. Rev 1 could not be the main recovery computer at Mach-26, so it flew to log data beside a bought one. Rev 1 has one flight that returned data, on 15 August.</p>
+              <p><b>The ten-launch rule</b> The Mach competitions fly under the safety code and insurance of UKRA, the UK Rocketry Association. A team&#x27;s own flight computer may fire deployment there only once UKRA&#x27;s safety and technical committee has approved it, and approval takes ten launches. Until then the computer that fires deployment has to be a bought one.</p>
+              <p>Tripoli, another launch body, sets no flight count for home-built electronics. Rev 1 could not be the main recovery computer at Mach-26, so it flew beside a bought one. Rev 1 has one flight that returned data, on 15 August.</p>
               <p class="note-links">See <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026)</p>
             </div>
           </li>
@@ -218,16 +218,16 @@
             <time datetime="2025-12-22">22 Dec 2025</time>
             <div class="note-body">
               <p><b>One board each</b> Rev 1&#x27;s first architecture was four boards on a CAN bus. Each had its own microcontroller so that one board could fail without taking the others down. I gave each board one person and its own repository. People without a board would write the firmware for all of them.</p>
-              <p>By the end of January everyone had drawn their schematic. One teammate owned their board&#x27;s layout entirely, and I laid out or redid most of the others. At the time I thought that was not a bad conversion. Once everyone said they were done, I took the boards back and redid nearly all of them to bring them up to spec before posting them for review.</p>
-              <p class="note-links">See <a href="#review">Posting the stack for review</a> (4 Feb 2026), <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026), <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026)</p>
+              <p>By the end of January everyone had drawn their schematic. One teammate owned their board&#x27;s layout entirely, and I laid out or redid most of the others. At the time I thought that was not a bad conversion. Once everyone said they were done, I took the boards back and redid nearly all of them to bring them up to spec before the final review in February.</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026), <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#two-boards">Cutting the flight computer down</a> (27 Nov 2026)</p>
             </div>
           </li>
           <li class="note" id="hardware-and-firmware">
             <time datetime="2025-12-02">2 Dec 2025</time>
             <div class="note-body">
               <p><b>Splitting the flight computer team</b> Seven people came to the first meeting of the flight computer team. I expected the work to fall to a handful of contributors.</p>
-              <p>My first plan was an on-ramp workshop for the committed few, with tutorials for everyone else to follow in their spare time. Later that night I saw that this left most people permanently upskilling. The team could split into hardware and firmware at once. The people not designing boards could then write the flight computer&#x27;s firmware on development kits while the boards were drawn.</p>
-              <p>I sent that plan round and was asked to lead the engineering and upskilling. Firmware has kept its own track and its own meeting since.</p>
+              <p>My first plan was an on-ramp workshop for the committed few, with tutorials for everyone else to follow in their spare time. I sent it on, and the answer was that I could lead the engineering and upskilling. Later that night I saw that my plan left most people permanently upskilling. The team could split into hardware and firmware at once. The people not designing boards could then write the flight computer&#x27;s firmware on development kits while the boards were drawn.</p>
+              <p>I sent the new plan the same night. Firmware has kept its own track and its own meeting since.</p>
               <p class="note-links">See <a href="#keeping-the-boards">Keeping the boards, handing over the code</a> (30 Apr 2026), <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026)</p>
             </div>
           </li>
