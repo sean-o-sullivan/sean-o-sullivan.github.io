@@ -53,7 +53,8 @@
   const MOST_PIXELS = 3e6;      // drawn per picture
   const SHARPEST = 1.5;         // canvas pixels per CSS px; the grain wants no more
   const SPARE = 200;            // px drawn above and below the window
-  const TOO_SLOW = .09;         // s; a dozen pictures like this and it is drawn smaller
+  const TOO_SLOW = .09;         // s; a dozen pictures like this and it is drawn smaller,
+  const HELD_BACK = .7;         // but not when it is the browser that waits this long
   const CORNER = 24;            // px; the photograph's, as in home.css
   const MARGIN = .15;           // of the page's width, that the field goes on past each side
   const HISTORY = 40;           // samples of the wind, as in blustery.js
@@ -881,7 +882,7 @@
     const pace = lively ? LIVELY_FRAME : ends.some(end => end.seen) && !idle ? CALM_FRAME : DEEP_FRAME;
     if (passed < pace - .004) return;
     then = now;
-    slow = passed > TOO_SLOW && !document.hidden ? slow + 1 : max(0, slow - 1);
+    slow = passed > TOO_SLOW && passed < HELD_BACK ? slow + 1 : max(0, slow - 1);
     if (slow > 12 && sharpest > .5) {
       slow = 0;
       sharpest = max(.5, sharpest * .6);
