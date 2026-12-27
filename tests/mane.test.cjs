@@ -1,0 +1,74 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const path = require('node:path');
+const { test } = require('node:test');
+
+const read = file => readFileSync(path.join(__dirname, '..', file), 'utf8');
+const mane = read('static/js/mane.js');
+const page = read('index.html');
+const css = read('static/home.css');
+const number = (source, name) => Number(source.match(new RegExp(`\\b${name} = (-?[\\d.]+)`))[1]);
+const list = name => JSON.parse(mane.match(new RegExp(`\\b${name} = (\\[.*\\])[;,]`))[1].replace(/(^|[^\d])\./g, '$10.'));
+
+test('everything the light is laid out from is on the homepage', () => {
+  for (const [, name] of mane.matchAll(/querySelector\('\.([\w-]+)[^']*'\)/g)) {
+    assert.match(page, new RegExp(`class="[^"]*\\b${name}\\b`), name);
+  }
+});
+
+test('it comes after the air it moves in and the wind it bends with', () => {
+  const place = file => page.indexOf(`/static/js/${file}`);
+  assert.ok(place('blustery.js') > 0 && place('blustery.js') < place('mane.js'));
+  assert.ok(place('air.js') > 0 && place('air.js') < place('mane.js'));
+  assert.match(read('static/js/blustery.js'), /window\.PortfolioWind = \{/);
+  assert.equal(number(mane, 'HISTORY'), number(read('static/js/blustery.js'), 'HISTORY'));
+});
+
+test('it keeps still under reduced motion and rests while the tab is hidden', () => {
+  assert.match(mane, /const moving = kit && !document\.hidden && !reducedMotion\.matches;/);
+});
+
+test('it lies under the page and never takes a click', () => {
+  const rule = css.match(/\.home-mane \{([^}]*)\}/)[1];
+  assert.match(rule, /z-index: -1;/);
+  assert.match(rule, /pointer-events: none;/);
+});
+
+test('the photograph stands under the light, with the corners the light goes round', () => {
+  assert.match(css, /\.home-opening__photograph \{\s*z-index: -2;/);
+  assert.equal(Number(css.match(/\.home-opening__wind \{\s*border-radius: (\d+)px;/)[1]), number(mane, 'CORNER'));
+});
+
+test('the header shows as much of the light as it has room for', () => {
+  assert.equal(number(mane, 'BAR'), number(read('static/js/nav-loader.js'), 'navHeight'));
+  const rule = css.match(/\.home-header-light \{([^}]*)\}/)[1];
+  assert.equal(Number(rule.match(/height: calc\(100% \+ (\d+)px\);/)[1]), number(mane, 'FADE'));
+  assert.match(rule, /pointer-events: none;/);
+  // Until the light is there, the header stands on plain ground. An older browser
+  // would drop the whole rule over a selector it does not know.
+  assert.match(css, /nav:not\(\.is-lit\)::before,\s*\.home-header-light \{/);
+  assert.match(mane, /classList\.add\('is-lit'\)/);
+});
+
+test('every input of the shaders is set', () => {
+  const declared = [...mane.matchAll(/uniform \w+ ([^;]+);/g)]
+    .flatMap(([, names]) => names.split(',').map(name => name.trim().replace(/\[.*/, '')));
+  assert.ok(declared.length > 15);
+  for (const name of declared) assert.match(mane, new RegExp(`\\.at\\.${name}, |'${name}'`), name);
+});
+
+// The strands are drawn by a shader and moved by the script, each with its own
+// copy of how a tapering stem bends.
+test('a strand bends the same way where it is moved and where it is drawn', () => {
+  const along = list('ALONG'), angle = list('ANGLE'), out = list('OUT');
+  ['x', 'y'].forEach((axis, mode) => {
+    const nested = mane.match(new RegExp(`sway\\.${axis} \\* \\((.+?)\\)+[;)]?\\n`))[1];
+    const [a, b, c, d] = nested.match(/-?\d*\.\d+/g).map(Number);
+    along.forEach((s, n) => {
+      const drawn = s * (a + s * (b + s * (c + s * d)));
+      assert.ok(Math.abs(drawn - angle[mode][n]) < 0.09, `mode ${mode + 1} at ${s}: ${drawn} and ${angle[mode][n]}`);
+      const reached = s * s * (a / 2 + s * (b / 3 + s * (c / 4 + s * d / 5)));
+      assert.ok(Math.abs(reached - out[mode][n]) < 0.02, `mode ${mode + 1} at ${s}: ${reached} and ${out[mode][n]}`);
+    });
+  });
+});

@@ -47,7 +47,7 @@
   const MOST_PIXELS = 1.6e6;    // drawn per frame; a phone at 3x needs 0.8e6
   const LEAN = 25;              // degrees a letter slants in a full gust
   const BILLOW = 9;             // px a line rises or falls at its loose end
-  const PALE = 0.5;             // how much lighter a letter is when it leans most
+  const PALE = 0.35;            // how much lighter a letter is when it leans most
   // Boughs, branches and twigs: natural frequency (Hz) and damping.
   const BRANCHES = [[0.42, 0.2], [0.85, 0.17], [1.7, 0.14]];
   const MAPS = {
@@ -589,6 +589,14 @@
       if (!readyPhoto() && !photoFailed) planBreeze([1, 1]);
       else blow(words, BREEZE, BREEZE_HOLD);
     }, between(wait) * 1000);
+  };
+
+  // The light behind the opening bends with this wind (mane.js).
+  window.PortfolioWind = {
+    past,
+    front: () => front,
+    since: () => (count % HISTORY_STEP) * STEP,
+    blowing: () => Boolean(frame)
   };
 
   words.addEventListener('pointerenter', event => {

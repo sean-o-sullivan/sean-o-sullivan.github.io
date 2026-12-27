@@ -27,6 +27,39 @@
   animation: none;
 }
 
+/* The homepage's own ground: warm paper by day, blue-black by night. */
+.home-page {
+  --theme-bg: #fbf7f4;
+  --theme-faint: #504b56;
+  --theme-line: #c3bcc6;
+}
+
+html[data-theme="dark"] .home-page {
+  --theme-bg: #070a12;
+  --theme-faint: #a09fae;
+  --theme-line: #4b4a5e;
+}
+
+/* Its links sit on that light: a deeper blue by day, a paler one by night. */
+.home-page .home-opening__copy a {
+  color: #2430a8;
+}
+
+html[data-theme="dark"] .home-page .home-opening__copy a {
+  color: #b2d7ff;
+}
+
+/* The light behind the page (mane.js): over the opening's photograph, whose
+ * edges it covers, and under everything else. */
+.home-mane {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+}
+
 .home-page *,
 .home-page *::before,
 .home-page *::after {
@@ -190,9 +223,26 @@
 }
 
 .home-page #navbar-container > nav {
-  background: var(--theme-nav-solid);
   pointer-events: auto;
   transform: translateY(calc(var(--project-nav-reveal, 56px) - 56px));
+}
+
+/* It has no ground of its own: it shows the light of the page where it is
+ * (mane.js), and what is scrolled under it fades out in that. Without the
+ * light, it is the plain ground. */
+.home-page #navbar-container > nav:not(.is-lit)::before,
+.home-header-light {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: calc(100% + 36px);
+  pointer-events: none;
+  background: var(--theme-bg);
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 44px);
+  mask-image: linear-gradient(to top, transparent, #000 44px);
 }
 
 .gallery-easter-egg {
@@ -374,6 +424,16 @@
 .home-opening__copy,
 .home-opening__photograph {
   position: relative;
+}
+
+/* The photograph stands in the light: under the strands in front of it. */
+.home-opening__photograph {
+  z-index: -2;
+}
+
+.home-opening__photograph img,
+.home-opening__wind {
+  border-radius: 24px;
 }
 
 .blustery {
@@ -1057,7 +1117,7 @@
  * experience-timeline.js spaces the entries by date and draws their spans. */
 .experience-section {
   scroll-margin-top: 40px;  /* the opening links here */
-  padding-bottom: clamp(64px, 9vw, 112px);
+  padding-bottom: 190px;    /* room for the last of the light (mane.js) */
 }
 
 .experience-section h2 {
