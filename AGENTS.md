@@ -89,6 +89,8 @@ Adding a note:
   timeline, so an ongoing log doesn't push the axis.
 - Write notes near the time. A log reconstructed months later drifts into a
   tidy story.
+- Before he is asked to publish, a chat that didn't write the note checks
+  every sentence against the raw record (agreed with him on 30 Dec 2026).
 
 How the notes read:
 
