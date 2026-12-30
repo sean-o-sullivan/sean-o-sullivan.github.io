@@ -28,6 +28,15 @@
           </p>
         </section>
         <ol class="log-list" aria-label="Log, newest first">
+          <li class="note" id="one-board-circuits">
+            <time datetime="2026-12-29">29 Dec 2026</time>
+            <div class="note-body">
+              <p><b>Circuits only one board needs</b> The shared circuits are the ones that Fajita, the two tank regulators and Salsa have in common. On 29 December a teammate and I went through what was left to do on Fajita, the propulsion controller. Some of its circuits aren&#x27;t on the shared list, because no other board has them, and I had forgotten about those. The teammate pointed them out. We agreed that they go to the people helping on Fajita.</p>
+              <p>The next day Fajita&#x27;s repository got a directory for these circuits. Each one has its own folder there, with the shared ones to be copied in beside them. I had wanted to bring the shared ones in as a git submodule, a link to the shared repository. KiCad writes each board&#x27;s part numbers into the drawing itself, so a linked drawing would change every time a board numbered its parts. Each board copies the circuit instead and notes which version it took.</p>
+              <p>The first of Fajita&#x27;s own circuits is the igniter driver. Its page says what the circuit has to do, how it will be tested and what is still open, and it starts from the circuit on Burrito that fires the recovery charges. That afternoon a teammate was asked to take it.</p>
+              <p class="note-links">See <a href="#shared-circuits">Shared circuits</a> (10 Dec 2026), <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026)</p>
+            </div>
+          </li>
           <li class="note" id="one-circuit-at-a-time">
             <time datetime="2026-12-26">26 Dec 2026</time>
             <div class="note-body">
@@ -65,7 +74,7 @@
               <p><b>Shared circuits</b> Fajita, the two tank regulators and Salsa need many of the same circuits, such as the microcontroller, the step down to 3.3 V and the CAN connection. At an integration meeting on 26 November a teammate pointed out how much the boards repeat each other.</p>
               <p>I first planned for each owner to choose the parts for one or two of these circuits, and for every board to use those parts. Checking the plan with one of the owners changed it. With only a list of parts, each person still has to work out the circuit around them, and somebody ends up with the wrong decoupling capacitors or skips the reference circuit in the datasheet. What we share now is the whole circuit, drawn once as its own sheet in KiCad.</p>
               <p>On 10 December I posted the plan and opened a repository for it, shared-circuits. An owner draws a circuit, I review it, and then every board copies it in. Owners still draw the rest of their own board and lay it out, because a lot of the learning is there. By 20 December two circuits had been drawn. One reads a thermocouple and the other senses whether a valve is open or closed.</p>
-              <p class="note-links">See <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026), <a href="#one-circuit-at-a-time">Reviewing one circuit at a time</a> (26 Dec 2026)</p>
+              <p class="note-links">See <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026), <a href="#one-circuit-at-a-time">Reviewing one circuit at a time</a> (26 Dec 2026), <a href="#one-board-circuits">Circuits only one board needs</a> (29 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="model-review">
@@ -104,7 +113,7 @@
               <p>At the close people had put their names against projects. I set one owner for each project. The owner holds the whole picture and makes the final calls, and helpers own parts of it. I want the people building a board to ask its integration questions for themselves, and I expect the owner to be the one who asks.</p>
               <p>Each project was to get a short brief of what it has to do, what it connects to on Burrito and Churro, and what is decided and what is open. Each project has its own post in a projects forum. To join a project, come to a Tuesday build session, read the project&#x27;s forum post, and ask its owner for a part to own.</p>
               <p>Burrito and Churro are mine. Fajita (the propulsion controller), the two tank regulators and Salsa each have an owner.</p>
-              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025)</p>
+              <p class="note-links">See <a href="#electronics-two">Electronics becomes two</a> (5 Nov 2026), <a href="#euroc-architecture">EuRoC architecture</a> (19 Nov 2026), <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#one-board-circuits">Circuits only one board needs</a> (29 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="euroc-architecture">
