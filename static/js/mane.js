@@ -19,6 +19,10 @@
 // time in UTC, so everyone sees the same weather, and each day grows its own
 // strands. At midnight the light sinks, and the next day's comes up.
 //
+// The stars behind it by night are the real ones, where they stand over Limerick
+// at that moment (sky.js): to the south over the opening, and to the north at the
+// foot. They stay when the light sinks, and pass behind the words.
+//
 // It is one WebGL2 canvas, a little taller than the window, that follows it down
 // the page. It lies over the photograph and under everything else. Behind words
 // it is softer and paler, so they stay easy to read. It scrolls with the page
@@ -37,7 +41,7 @@
   if (!page || !words || !figure || !lastWords || !ending || !window.Air || typeof matchMedia !== 'function') return;
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const { PI, abs, ceil, cos, exp, floor, imul, log, max, min, round, sin, sqrt } = Math;
+  const { PI, abs, atan, ceil, cos, exp, floor, imul, log, max, min, round, sin, sqrt } = Math;
   const clamp = (value, low, high) => max(low, min(high, value));
 
   const COLOUR = .6;            // how much of it there is
@@ -58,6 +62,9 @@
   const CORNER = 24;            // px; the photograph's, as in home.css
   const MARGIN = .15;           // of the page's width, that the field goes on past each side
   const HISTORY = 40;           // samples of the wind, as in blustery.js
+  const TEXTS = 40;             // the most lines of text there can be before the stars
+  const RADIAN = 487;           // px it takes up in the sky, so 8.5 for a degree
+  const LOOK = 2 * atan(72 / RADIAN);     // rad; how far up we look, which is 144 px over the horizon
   const BAR = 56, FADE = 36;    // px; the header, and what fades out under it, as in home.css
 
   // The wind and the strands.
@@ -111,6 +118,7 @@
   uniform vec4 stand[2];            // the crest, how high its sky, how tall its field,
                                     // and how far up its strands the light goes
   uniform sampler2D lines;          // along each crest: its swell, then its rays
+  uniform vec4 photo;               // left, top, right, bottom
 
   float hash(ivec2 p) {             // whole numbers, so it never wears out
     uvec2 q = uvec2(p + today);
@@ -134,6 +142,11 @@
   float calmAt(vec2 at, int k) {
     vec2 far = max(max(words[k].xy - at, at - words[k].zw), 0.);
     return 1. - smoothstep(0., 1., length(far / vec2(120., 70.)));
+  }
+  // How far in from the photograph's edge this is.
+  float insideAt(vec2 at) {
+    vec2 q = abs(at - .5 * (photo.xy + photo.zw)) - .5 * (photo.zw - photo.xy) + ${CORNER}.;
+    return ${CORNER}. - length(max(q, 0.)) - min(max(q.x, q.y), 0.);
   }`;
 
   // --- One strand ----------------------------------------------------------
@@ -208,7 +221,6 @@
   uniform float risen;              // how far up the light of the whole page is
   uniform vec2 rise, most;          // and of each crest; the deepest it goes behind words
   uniform float bar;                // where the header ends, if it is out
-  uniform vec4 photo;               // left, top, right, bottom
   uniform vec4 room[2];             // the air's grid: left, top, and its size
   uniform sampler2D strands, over, foot;
 
@@ -247,11 +259,9 @@
     float grain = hash(speck + 7) + hash(speck + 9173) - 1.;
     float calm = calmAt(at, k);
 
-    // How far in from the photograph's edge this is. The light spills over its
-    // edges a little, stands in front of its foot, and passes over it where it
-    // goes under the header.
-    vec2 q = abs(at - .5 * (photo.xy + photo.zw)) - .5 * (photo.zw - photo.xy) + ${CORNER}.;
-    float inside = ${CORNER}. - length(max(q, 0.)) - min(max(q.x, q.y), 0.), hidden = 0.;
+    // The light spills over the photograph's edges a little, stands in front of
+    // its foot, and passes over it where it goes under the header.
+    float inside = insideAt(at), hidden = 0.;
     if (inside > -1.) hidden = smoothstep(-1., 1., inside) * (1. - .9 * exp(-max(inside, 0.) / 5.))
       * (1. - .96 * exp(-max(photo.w - at.y, 0.) / 20.)) * smoothstep(bar - 8., bar + ${FADE}., at.y);
 
@@ -318,18 +328,64 @@
     sky *= last;
     a = clamp(a * last + grain / 255., 0., 1.);
     colour = vec4(mix(behind * sky, ink, a), 1. - (1. - sky) * (1. - a));
+  }`;
 
-    // A few stars, where there is room for them.
-    vec2 plot = at / 76.;
-    ivec2 cell = ivec2(floor(plot));
-    if (night > 0. && inside < 0. && h > 0. && hash(cell + 311) < .34) {
-      vec2 from = (fract(plot) - .15 - .7 * vec2(hash(cell + 411), hash(cell + 511))) * 76.;
-      float bright = min(pow(max(hash(cell + 611), .02), -.667), 9.) / 9.;        // many faint, few bright
-      float star = exp(-dot(from, from) / mix(.35, .8, bright)) * (.34 + .8 * bright)
-        * mix(.62, 1., noise(vec2(time * 2.6 + 90. * bright, float(cell.x + 7 * cell.y))))
-        * (1. - calm) * (1. - smoothstep(.02, .22, light)) * smoothstep(0., 9., h) * (1. - smoothstep(high, high * 1.2, h)) * rise[k];
-      colour += vec4(mix(vec3(.80, .88, 1.), vec3(1., .93, .82), hash(cell + 711)), 1.) * star * (1. - a);
+  // --- A star --------------------------------------------------------------
+
+  const STAR = `${SHARED}
+  in vec2 corner;
+  in vec4 star;                     // which way it is, and how bright
+  in vec3 tint;
+  uniform mat3 turn;                // from there to right, up and ahead of us (sky.js)
+  uniform vec4 view;                // where on the page we look, px to a radian, and how far up
+  uniform int field;                // over which crest
+  uniform vec4 text[${TEXTS}];           // the lines of text there: left, top, right, bottom
+  uniform int texts;
+  uniform float shown;
+  out vec2 at, from;                // where on the page this is, and how far from its middle
+  flat out vec4 bright;             // in each colour; and how wide it is
+  void main() {
+    vec3 p = turn * star.xyz;
+    float up = p.y * cos(view.w) + p.z * sin(view.w);
+    gl_Position = vec4(2., 2., 0., 1.);
+    if (up < 0. || p.z < -.6) return;
+    // No figure among the stars loses its shape, however far to the side it is.
+    vec2 middle = view.xy + 2. * view.z * vec2(p.x, -p.y) / (1. + p.z);
+    float h = edgeAt(middle.x, field) - middle.y, high = stand[field].y;
+    if (h < 0. || h > 1.2 * high) return;
+    // A star behind a line of text would look like a full stop.
+    float clear = 1.;
+    for (int n = 0; n < texts; n++) {
+      clear = min(clear, smoothstep(1., 6., length(max(max(text[n].xy - middle, middle - text[n].zw), 0.))));
     }
+    if (clear == 0.) return;
+    // The lower it is, the more air its light comes through (Rozenberg 1966):
+    // that dims it, reddens it, and makes it twinkle.
+    float air = 1. / (up + .025 * exp(-11. * up)), beat = time * 4., own = float(gl_InstanceID);
+    vec3 flash = vec3(noise(vec2(beat, own)), noise(vec2(beat + .4, own)), noise(vec2(beat + .8, own)));
+    bright.rgb = star.w * tint * exp(-vec3(.13, .18, .28) * (air - 1.)) * (1. + min(.09 * air, .6) * (2. * flash - 1.));
+    bright.rgb *= shown * clear * smoothstep(0., 50., h) * (1. - smoothstep(high, 1.2 * high, h)) * mix(1., .75, calmAt(middle, field));
+    bright.a = max(.65, 1.25 / ratio);
+    float most = max(bright.r, max(bright.g, bright.b)) * .4225 / (bright.a * bright.a);
+    float reach = max(bright.a * sqrt(pow(1. + most * 2300., .385) - 1.), 4.3 * sqrt(max(pow(most * 9.7, .625) - 1., 0.)));
+    from = (corner * 2. - 1.) * reach;
+    at = middle + from;
+    gl_Position = vec4(at.x / size.x * 2. - 1., 1. - (at.y - top) / size.y * 2., 0., 1.);
+  }`;
+
+  const DOT = `${SHARED}
+  in vec2 at, from;
+  flat in vec4 bright;
+  uniform sampler2D strands;
+  out vec4 colour;
+  void main() {
+    // A small sharp disc, and round the brightest a glow. The northern lights
+    // hide no star, but they outshine it.
+    float far = dot(from, from);
+    vec3 light = bright.rgb * .4225 / (bright.a * bright.a) * (pow(1. + far / (bright.a * bright.a), -2.6) + .0042 * pow(1. + far / 18.5, -1.6));
+    light *= exp(-5. * dot(texelFetch(strands, ivec2(gl_FragCoord.xy), 0), vec4(1.))) * smoothstep(3., -3., insideAt(at));
+    vec3 seen = pow(1.004 - exp(-light), vec3(.4545)) - .0813;
+    colour = vec4(seen, max(seen.r, max(seen.g, seen.b)));
   }`;
 
   const canvas = document.createElement('canvas');
@@ -378,10 +434,11 @@
   };
 
   const prepare = () => {
-    const strand = compile(STRAND, SOFT), mote = compile(MOTE, SOFT), whole = compile(VERTEX, FRAGMENT);
-    if (!strand || !mote || !whole) return false;
-    kit = { strand, mote, whole, lines: texture(gl.LINEAR), strands: texture(gl.NEAREST),
-      airs: [texture(gl.LINEAR), texture(gl.LINEAR)], frame: gl.createFramebuffer(), square: gl.createVertexArray() };
+    const strand = compile(STRAND, SOFT), mote = compile(MOTE, SOFT), whole = compile(VERTEX, FRAGMENT), star = compile(STAR, DOT);
+    if (!strand || !mote || !whole || !star) return false;
+    kit = { strand, mote, whole, star, lines: texture(gl.LINEAR), strands: texture(gl.NEAREST),
+      airs: [texture(gl.LINEAR), texture(gl.LINEAR)], frame: gl.createFramebuffer(), square: gl.createVertexArray(),
+      heaven: gl.createVertexArray() };
     gl.bindVertexArray(kit.square);
     const square = new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]);
     fill(feed(whole.program, 'corner', 2, 0), square);
@@ -398,6 +455,11 @@
       fill(feed(mote.program, 'corner', 2, 0), square);
       field.motes = feed(mote.program, 'mote', 4, 1);
     }
+    gl.bindVertexArray(kit.heaven);
+    fill(feed(star.program, 'corner', 2, 0), square);
+    kit.stars = feed(star.program, 'star', 4, 1);
+    kit.tints = feed(star.program, 'tint', 3, 1);
+    hang();
     laid = grown = '';
     return true;
   };
@@ -440,6 +502,23 @@
     laid = key;
     Object.assign(ends[0], { y: photo[3] + 14, tall: wide ? max(400, photo[3] - 40) : 620, high: photo[3] + 14, words: first });
     Object.assign(ends[1], { y: under - 50, tall: wide ? 450 : 350, high: wide ? 470 : 380, words: last });
+    // Over the opening we look south and a little west. The horizon is behind the
+    // photograph, or by its foot where there is less sky.
+    ends[0].view = [across / 2, wide ? photo[3] - 26 : photo[1] + .375 * (photo[3] - photo[1]), 190 * PI / 180];
+    // At the foot of the page we look north, where the stars turn about one that
+    // keeps still. The crest is high enough there to hide the lowest.
+    ends[1].view = [across * (wide ? .75 : .5), ends[1].y + 100, 0];
+    [words, lastWords].forEach((element, k) => {
+      const { y, high } = ends[k], text = [], range = document.createRange();
+      const each = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      while (each.nextNode()) {
+        range.selectNodeContents(each.currentNode);
+        for (const { left, top, right, bottom } of range.getClientRects()) {
+          if (right > left && bottom - frame.top > y - 1.2 * high) text.push([left, top - frame.top, right, bottom - frame.top]);
+        }
+      }
+      ends[k].text = text.slice(1 - TEXTS);
+    });
     canvas.width = round(across * min(window.devicePixelRatio || 1, sharpest, sqrt(MOST_PIXELS / (across * height))));
     canvas.height = round(height * canvas.width / across);
     canvas.style.height = `${height}px`;
@@ -724,6 +803,63 @@
     });
   };
 
+  // --- The stars -----------------------------------------------------------
+
+  let stars = null, asked = false, shown = 0, planetsAt = 0;
+  const PLANETS = 4;            // they come first
+  // How much light a star gives, a little less than its share if it is very bright.
+  const strength = faint => { const light = .2 * 10 ** (-.4 * (faint - 6)); return min(light, 100 * (light / 100) ** .4); };
+  const listed = list => [new Float32Array(list.flatMap(({ at, faint }) => [...at, strength(faint)])),
+    new Float32Array(list.flatMap(({ redder }) => window.Sky.tint(redder)))];
+  const hang = () => {
+    if (!kit || !stars) return;
+    fill(kit.stars, stars[0]);
+    fill(kit.tints, stars[1]);
+  };
+  // Fetched the first time it is night here.
+  const lookUp = async () => {
+    if (asked || !night || !window.Sky) return;
+    asked = true;
+    try {
+      const answer = await fetch('/static/stars.bin?v=1');
+      if (!answer.ok) return;
+      const list = window.Sky.read(await answer.arrayBuffer());
+      stars = listed([...window.Sky.planets(Date.now() / 1000), ...list]);
+      hang();
+      if (kit && reducedMotion.matches) draw();
+    } catch { /* a night without stars */ }
+  };
+  const drawStars = (now, share) => {
+    if (!night || !stars) return;
+    if (abs(now - planetsAt) > 60) {
+      planetsAt = now;
+      stars[0].set(listed(window.Sky.planets(now))[0]);
+      gl.bindBuffer(gl.ARRAY_BUFFER, kit.stars);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, stars[0], 0, PLANETS * 4);
+    }
+    const { star } = kit;
+    share(star);
+    put(1, 'strands', kit.strands, star);
+    gl.uniform4f(star.at.photo, ...photo);
+    gl.uniform1f(star.at.shown, reducedMotion.matches ? 1 : shown * shown * (3 - 2 * shown));
+    gl.bindVertexArray(kit.heaven);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    ends.forEach(({ y, high, text, view: [x, horizon, way] }, k) => {
+      if (top > y + 40 || top + height < y - 1.2 * high) return;
+      // The name in the header passes before them too.
+      const name = !k && document.querySelector('.nav-name')?.getBoundingClientRect(), down = window.scrollY;
+      const lines = name ? [...text, [name.left, name.top + down, name.right, name.bottom + down]] : text;
+      gl.uniformMatrix3fv(star.at.turn, false, window.Sky.facing(now, way, LOOK));
+      gl.uniform4f(star.at.view, x, horizon - 144, RADIAN, LOOK);
+      gl.uniform1i(star.at.field, k);
+      gl.uniform1i(star.at.texts, lines.length);
+      if (lines.length) gl.uniform4fv(star.at.text, lines.flat());
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, stars[0].length / 4);
+    });
+    gl.disable(gl.BLEND);
+  };
+
   // --- The header ----------------------------------------------------------
 
   // It has no ground of its own. It shows the light of the page where it is, and
@@ -843,7 +979,7 @@
     gl.uniform4fv(whole.at.room, [fields[0], fields[2]].flatMap(({ air, left, over, end }) =>
       [left, ends[end].y - 28 * breathing * end - over, air.nx * air.h, over]));
     gl.uniform1f(whole.at.bottom, tallness);
-    gl.uniform1f(whole.at.split, ends[1].y - ends[1].high - 40);
+    gl.uniform1f(whole.at.split, ends[1].y - 2 * ends[1].tall);          // over the tips of the longest strands
     gl.uniform1f(whole.at.risen, rising(risen));
     gl.uniform2f(whole.at.rise, ...rises);
     // Black on rose is easy to read; the greys at the foot want it paler.
@@ -853,6 +989,7 @@
     gl.uniform1f(whole.at.bar, end ? window.scrollY + end : -1e4);
     gl.bindVertexArray(kit.square);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    drawStars(now, share);
     lightBar(end);
   };
 
@@ -897,6 +1034,7 @@
     for (const field of fields) if (ends[field.end].seen) stepField(field, time, step);
     hand.left -= step;
     risen = min(1, risen + step / RISE);
+    if (stars) shown = min(1, shown + step / RISE);
     for (const end of ends) end.rise = end.seen ? min(1, end.rise + step / RISE) : 0;
     follow();
     draw();
@@ -942,6 +1080,7 @@
   requestAnimationFrame(() => setTimeout(() => {
     newDay();
     if (!prepare()) return;
+    lookUp();
     page.prepend(canvas);
     lay();
     lastScroll = window.scrollY;
@@ -968,7 +1107,8 @@
     new MutationObserver(() => {
       if (night === isNight()) return;
       night = isNight();
-      risen = ends[0].rise = ends[1].rise = 0;
+      risen = ends[0].rise = ends[1].rise = shown = 0;
+      lookUp();
       draw();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   }));

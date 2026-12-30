@@ -11,15 +11,17 @@ const number = (source, name) => Number(source.match(new RegExp(`\\b${name} = (-
 const list = name => JSON.parse(mane.match(new RegExp(`\\b${name} = (\\[.*\\])[;,]`))[1].replace(/(^|[^\d])\./g, '$10.'));
 
 test('everything the light is laid out from is on the homepage', () => {
+  const whole = page + read('static/navbar.html');
   for (const [, name] of mane.matchAll(/querySelector\('\.([\w-]+)[^']*'\)/g)) {
-    assert.match(page, new RegExp(`class="[^"]*\\b${name}\\b`), name);
+    assert.match(whole, new RegExp(`class="[^"]*\\b${name}\\b`), name);
   }
 });
 
-test('it comes after the air it moves in and the wind it bends with', () => {
+test('it comes after the air it moves in, the wind it bends with and the sky behind it', () => {
   const place = file => page.indexOf(`/static/js/${file}`);
   assert.ok(place('blustery.js') > 0 && place('blustery.js') < place('mane.js'));
   assert.ok(place('air.js') > 0 && place('air.js') < place('mane.js'));
+  assert.ok(place('sky.js') > 0 && place('sky.js') < place('mane.js'));
   assert.match(read('static/js/blustery.js'), /window\.PortfolioWind = \{/);
   assert.equal(number(mane, 'HISTORY'), number(read('static/js/blustery.js'), 'HISTORY'));
 });
@@ -71,4 +73,11 @@ test('a strand bends the same way where it is moved and where it is drawn', () =
       assert.ok(Math.abs(reached - out[mode][n]) < 0.02, `mode ${mode + 1} at ${s}: ${reached} and ${out[mode][n]}`);
     });
   });
+});
+
+// Above this line the picture belongs to the opening, which knows nothing of them.
+test('the longest strands at the foot are drawn to their tips', () => {
+  const longest = Number(mane.match(/clamp\(long, 14, field\.before \? [^:]+: ([\d.]+) \* end\.tall\)/)[1]);
+  const line = Number(mane.match(/whole\.at\.split, ends\[1\]\.y - ([\d.]+) \* ends\[1\]\.tall\)/)[1]);
+  assert.ok(line > longest);
 });
