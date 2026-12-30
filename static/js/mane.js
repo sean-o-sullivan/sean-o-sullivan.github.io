@@ -1,7 +1,7 @@
 // The light behind the homepage: one picture from the top of the page to its
 // foot. A crest under the opening, and the mane the wind draws off it; rays
-// going down behind the timeline; and a second crest under the last line. Dawn
-// by day, the northern lights by night.
+// going down behind the timeline; and a second crest under the last line. A
+// meadow by day, the northern lights by night.
 //
 // The mane is a field of strands in a wind that is worked out (air.js). Each
 // strand has a length and a thickness of its own, and moves as a tapering stem of
@@ -85,16 +85,18 @@
   const MASS = [.00519, .00060], SECOND = 2.425;
   const FLAT = 1.7;             // rad; laid right over, its tip hanging a little
 
-  // Two families of colour by day and two by night, from faint to strongest.
-  const ROSE = ['#ffd9cc', '#ff9fa6', '#ee5fae', '#8b45e0', '#2a1fa0'];
-  const EMBER = ['#ffe7b4', '#ffb35c', '#ff6a50', '#d02e80', '#5a1a90'];
+  // Two families of colour by day and two by night, from faint to strongest. By
+  // day they are two grasses: green, with heads as pink as Yorkshire fog's in
+  // June, or paler ones. Not orange: round the photograph's trees that is a fire.
+  const FOG = ['#fbe1ec', '#efb7d1', '#a9bb90', '#3f8a68', '#154552'];
+  const BENT = ['#fbeae6', '#eecfc6', '#b0c587', '#489063', '#175256'];
   const OCEAN = ['#0b1c52', '#1546ae', '#2f93ea', '#9bebf2', '#f2fffa'];
   const AURORA = ['#05302f', '#0c6d5a', '#25c48c', '#a8f7cc', '#f4ffe9'];
   const TIPS = ['#260f58', '#5a2bbc', '#a64be4', '#eaa8ff', '#fff0ff'];
   // The sky from the horizon up, and the four tints of the deep.
-  const MORNING = ['#ffc48f', '#ffccbd', '#fad4e0', '#e3def7'];
+  const MORNING = ['#fdeadb', '#f6e4ec', '#e6e7f6', '#d6e5f8'];
   const EVENING = ['#0d4c66', '#102e70', '#1c1a59', '#120f33'];
-  const DEEP_DAY = ['#d6e6ff', '#e7daff', '#ffdbe2', '#ffe6cc'];
+  const DEEP_DAY = ['#d9e8f8', '#e2efdc', '#f9e4ec', '#dceee6'];
   const DEEP_NIGHT = ['#0b2a63', '#20145e', '#08393f', '#3a1254'];
 
   const glsl = colours => colours.map(hex =>
@@ -162,6 +164,7 @@
   void main() {
     int k = field / 2, steps = int(part.x * ${PARTS}. + .5);
     vec2 p = vec2(stem.x, edgeAt(stem.x, k) + 1.), way = vec2(0., -1.);
+    float behind = 0.;              // px of it that are behind words so far
     for (int i = 0; i <= steps; i++) {
       float s = (float(min(i, ${PARTS - 1})) + .5) / ${PARTS}.;
       float rest = pose.x + pose.y * (1. - exp(-pose.z * s));
@@ -169,12 +172,18 @@
                       + sway.y * (-1.402 + s * (5.610 + s * (-14.568 + s * 17.357))));
       float room = more > 0. ? max(.2, ${FLAT} - rest) : ${FLAT} + rest, turn = rest + more / sqrt(1. + more * more / (room * room));
       way = vec2(sin(turn), -cos(turn));
-      if (i < steps) p += way * stem.y / ${PARTS}.;
+      if (i < steps) {
+        p += way * stem.y / ${PARTS}.;
+        behind += calmAt(p, k) * stem.y / ${PARTS}.;
+      }
     }
     // It carries its light up from the crest, and loses it on the way.
     float patches = mix(.45, 1.4, smoothstep(.15, .85, noise(vec2(stem.x / 210. + 3.1, time * .06))))
       * mix(.75, 1.25, noise(vec2(stem.x / 58., time * .11 + 9.)));
     float shine = stem.w * exp(-1.9 * part.x / max(stand[k].w * patches, .02));
+    // On a wide page a strand goes out as it gets behind words, some sooner than
+    // others, so that no straight edge shows.
+    if (photo.x > words[0].z) shine *= exp(-behind / (90. * pow(hash(ivec2(gl_InstanceID, 77)) + .15, 1.5) + 8.));
     // Behind words it is out of focus. No strand is thinner than a pixel.
     float wide = stem.z * (1. - .92 * part.x) * (1. + 2.4 * calmAt(p, k)), least = 1.3 / ratio;
     shine *= stem.z * (1. - .92 * part.x) / max(wide, least);
@@ -257,7 +266,10 @@
     float below = at.y - stand[0].x, slant = at.x - .22 * below;
     ivec2 speck = ivec2(gl_FragCoord.xy) + ivec2(0, int(top * ratio));
     float grain = hash(speck + 7) + hash(speck + 9173) - 1.;
-    float calm = calmAt(at, k);
+    // Behind words the light is held back, up to an uneven edge, as if the strands
+    // there were not all as tall. Over the photograph there is no room for one.
+    float along = at.x - .35 * h, tall = noise(vec2(along / 34., 41.)) + .6 * noise(vec2(along / 11., 43.)) - .8;
+    float calm = calmAt(at + vec2(0., k == 1 || photo.x > words[0].z ? 48. * tall : 0.), k);
 
     // The light spills over the photograph's edges a little, stands in front of
     // its foot, and passes over it where it goes under the header.
@@ -300,7 +312,7 @@
       light = mix(light, .92 * pow(light, 1.32), night);
       light = mix(light, most[k] * (1. - exp(-light / most[k])), max(calm, 1. - smoothstep(bar - 20., bar + 110., at.y)));
       float i = clamp(light + grain * .09 * smoothstep(.01, .25, light), 0., 1.);
-      ink = night < .5 ? mix(ramp(i, ${glsl(ROSE)}), ramp(i, ${glsl(EMBER)}), warm)
+      ink = night < .5 ? mix(ramp(i, ${glsl(FOG)}), ramp(i, ${glsl(BENT)}), warm)
         : mix(mix(ramp(i, ${glsl(OCEAN)}), ramp(i, ${glsl(AURORA)}), warm), ramp(i, ${glsl(TIPS)}), .85 * smoothstep(.10, .62, max(h, 0.) / stand[k].z));
       a = smoothstep(0., .2, i);
     }
@@ -840,7 +852,6 @@
     const { star } = kit;
     share(star);
     put(1, 'strands', kit.strands, star);
-    gl.uniform4f(star.at.photo, ...photo);
     gl.uniform1f(star.at.shown, reducedMotion.matches ? 1 : shown * shown * (3 - 2 * shown));
     gl.bindVertexArray(kit.heaven);
     gl.enable(gl.BLEND);
@@ -932,6 +943,7 @@
       gl.uniform4fv(from.at.words, ends.flatMap(end => end.words));
       gl.uniform4fv(from.at.stand, ends.flatMap((end, k) => [end.y - 28 * breathing * k, end.high, end.tall,
         rises[k] * (.45 + .55 * COLOUR) / .78 * (k ? .34 + 1.36 * breathing : 1)]));
+      gl.uniform4f(from.at.photo, ...photo);
       put(0, 'lines', kit.lines, from);
     };
 
@@ -982,9 +994,8 @@
     gl.uniform1f(whole.at.split, ends[1].y - 2 * ends[1].tall);          // over the tips of the longest strands
     gl.uniform1f(whole.at.risen, rising(risen));
     gl.uniform2f(whole.at.rise, ...rises);
-    // Black on rose is easy to read; the greys at the foot want it paler.
+    // Black on it is easy to read; the greys at the foot want it paler.
     gl.uniform2f(whole.at.most, .56 - .14 * night, .22 + .06 * night);
-    gl.uniform4f(whole.at.photo, ...photo);
     const end = barEnd();
     gl.uniform1f(whole.at.bar, end ? window.scrollY + end : -1e4);
     gl.bindVertexArray(kit.square);
@@ -1103,7 +1114,7 @@
     document.addEventListener('project-nav-position', () => { if (kit && reducedMotion.matches) drawStill(); });
     document.addEventListener('visibilitychange', run);
     reducedMotion.addEventListener?.('change', run);
-    // Day or night, its light comes up from nothing: rose never mixes with blue.
+    // Day or night, its light comes up from nothing: the grass never mixes with the sky.
     new MutationObserver(() => {
       if (night === isNight()) return;
       night = isNight();
