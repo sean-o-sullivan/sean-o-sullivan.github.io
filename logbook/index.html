@@ -28,6 +28,17 @@
           </p>
         </section>
         <ol class="log-list" aria-label="Log, newest first">
+          <li class="note" id="one-circuit-at-a-time">
+            <time datetime="2026-12-26">26 Dec 2026</time>
+            <div class="note-body">
+              <p><b>Reviewing one circuit at a time</b> Rev 1 was reviewed as whole boards, all posted together in February before we ordered. A preliminary design review and later a critical one makes a lot of sense to me. For the shared circuits we review continuously instead.</p>
+              <p>Each circuit has its own branch in the repository. When the drawing and its page are ready, whoever drew it opens a pull request. That asks for the circuit to be added to the approved set. An AI model goes through it and drafts the feedback, and the feedback goes up under my name. They fix what it raises, and we repeat that until the circuit is good enough to merge. One review went up before I had read it.</p>
+              <p>The first circuit to go through reads a thermocouple. It was drawn on 17 December and merged on 26 December, after one round of fixes. The valve switch merged two days later.</p>
+              <p>The third review changed Burrito too. The servo angle sensor was drawn with the same switch that feeds Burrito&#x27;s external port. If a battery wire rubbed through onto the sensor&#x27;s wire, the board would see the pack&#x27;s voltage for a few milliseconds before the switch cut it off. I asked whether Burrito had the same problem, and it could. On 26 December I set the rule that the battery lead and the external port&#x27;s lead never share a bundle in the harness. Two days later the sensor&#x27;s circuit was redrawn with its own regulator.</p>
+              <p>By 30 December two circuits had merged and three more were up for review.</p>
+              <p class="note-links">See <a href="#shared-circuits">Shared circuits</a> (10 Dec 2026), <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#model-review">Models review Burrito</a> (9 Dec 2026)</p>
+            </div>
+          </li>
           <li class="note" id="burrito-skills">
             <time datetime="2026-12-14">14 Dec 2026</time>
             <div class="note-body">
@@ -54,7 +65,7 @@
               <p><b>Shared circuits</b> Fajita, the two tank regulators and Salsa need many of the same circuits, such as the microcontroller, the step down to 3.3 V and the CAN connection. At an integration meeting on 26 November a teammate pointed out how much the boards repeat each other.</p>
               <p>I first planned for each owner to choose the parts for one or two of these circuits, and for every board to use those parts. Checking the plan with one of the owners changed it. With only a list of parts, each person still has to work out the circuit around them, and somebody ends up with the wrong decoupling capacitors or skips the reference circuit in the datasheet. What we share now is the whole circuit, drawn once as its own sheet in KiCad.</p>
               <p>On 10 December I posted the plan and opened a repository for it, shared-circuits. An owner draws a circuit, I review it, and then every board copies it in. Owners still draw the rest of their own board and lay it out, because a lot of the learning is there. By 20 December two circuits had been drawn. One reads a thermocouple and the other senses whether a valve is open or closed.</p>
-              <p class="note-links">See <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026)</p>
+              <p class="note-links">See <a href="#first-avionics-session">First avionics session</a> (19 Nov 2026), <a href="#all-2s">Every battery pack becomes 2S</a> (14 Dec 2026), <a href="#one-circuit-at-a-time">Reviewing one circuit at a time</a> (26 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="model-review">
@@ -64,7 +75,7 @@
               <p>An AI model had routed the board. I think its review has to come from a separate session whose only job is to attack the design. Four sessions read the finished board, one each for power, the processors and buses, the recovery charges and arming, and manufacture. The session I was working in then checked five of the six serious findings against the board before anything changed. I accepted the sixth as it stood.</p>
               <p>They found nothing that would leave the board dead or unsafe, and a lot that I had missed. One was the watchdog, a chip that resets the processor when its software stops. It had no way to be switched off, so it would have kept resetting a new board while we tried to load its first software. The changes went into the board on 10 December.</p>
               <p>I posted the prompts to the team, and they are in the Ogma 2 repository. Churro had the same kind of review on 17 December, from three sessions.</p>
-              <p class="note-links">See <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#burrito-skills">Burrito&#x27;s rules become two skills</a> (14 Dec 2026)</p>
+              <p class="note-links">See <a href="#review">Posting the stack for review</a> (3 Feb 2026), <a href="#burrito-skills">Burrito&#x27;s rules become two skills</a> (14 Dec 2026), <a href="#one-circuit-at-a-time">Reviewing one circuit at a time</a> (26 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="two-boards">
@@ -195,7 +206,7 @@
               <p><b>Posting the stack for review</b> Rev 1 began as round 60 mm boards held in a tensioned stack. Before ordering, I posted every board to a public PCB forum for review.</p>
               <p>A reviewer pointed out that circuit boards shrink in the cold and creep under compression. A stack tensioned in the workshop could lose about half its clamping force at a cold launch site. I changed the boards to 60 mm squares that slide into a printed board rail running along the flight axis, for better resistance to vibration. Boards in a rail are held by their edges, so nothing depends on tension along the stack. I also moved the power connectors to ones that lock.</p>
               <p>In the final review on 26 February reviewers questioned the modular design. I believed it was worth its cost. We had given up simplicity and mass so that several people could build boards in parallel, some of them their first, and so that modules such as telemetry could be reused in payloads without redesigning the core. We ordered the boards and parts in the last week of March.</p>
-              <p class="note-links">See <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026), <a href="#model-review">Models review Burrito</a> (9 Dec 2026)</p>
+              <p class="note-links">See <a href="#one-board-each">One board each</a> (22 Dec 2025), <a href="#ogma-2">Starting Ogma 2</a> (28 Aug 2026), <a href="#model-review">Models review Burrito</a> (9 Dec 2026), <a href="#one-circuit-at-a-time">Reviewing one circuit at a time</a> (26 Dec 2026)</p>
             </div>
           </li>
           <li class="note" id="design-log">
