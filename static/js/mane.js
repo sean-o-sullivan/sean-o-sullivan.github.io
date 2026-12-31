@@ -1,7 +1,7 @@
 // The light behind the homepage: one picture from the top of the page to its
 // foot. A crest under the opening, and the mane the wind draws off it; rays
-// going down behind the timeline; and a second crest under the last line. A
-// meadow by day, the northern lights by night.
+// going down behind the timeline; and a second crest under the last line. By day
+// it is ink on the paper of the page, and by night the northern lights.
 //
 // The mane is a field of strands in a wind that is worked out (air.js). Each
 // strand has a length and a thickness of its own, and moves as a tapering stem of
@@ -85,19 +85,16 @@
   const MASS = [.00519, .00060], SECOND = 2.425;
   const FLAT = 1.7;             // rad; laid right over, its tip hanging a little
 
-  // Two families of colour by day and two by night, from faint to strongest. By
-  // day they are two grasses: green, with heads as pink as Yorkshire fog's in
-  // June. Pink goes white before it turns green, since halfway between the two is
-  // brown. Not orange either: round the photograph's trees that is a fire.
-  const FOG = ['#fcd3df', '#fff0f2', '#c3e6d0', '#3d9869', '#0e4951'];
-  const BENT = ['#f8dce6', '#fdf5f6', '#cde9c8', '#50a263', '#134d4b'];
+  // By day one ink, from faint to the black of the words, on the page's paper. By
+  // night three families of light, from faint to strongest: two that stand side by
+  // side, and one the strands turn to as they rise.
+  const INK = ['#f2f0ee', '#d6d4d1', '#a19e9a', '#494745', '#0a0908'];
+  const PAPER = ['#fbf7f4'], WASH = ['#f6f3f0'];
   const OCEAN = ['#0b1c52', '#1546ae', '#2f93ea', '#9bebf2', '#f2fffa'];
   const AURORA = ['#05302f', '#0c6d5a', '#25c48c', '#a8f7cc', '#f4ffe9'];
   const TIPS = ['#260f58', '#5a2bbc', '#a64be4', '#eaa8ff', '#fff0ff'];
-  // The sky from the horizon up, and the four tints of the deep.
-  const MORNING = ['#fddde4', '#f9e4ec', '#e8e7f8', '#d4e4f8'];
+  // The night's sky from the horizon up, and the four tints of its deep.
   const EVENING = ['#0d4c66', '#102e70', '#1c1a59', '#120f33'];
-  const DEEP_DAY = ['#d9e7f8', '#def0e4', '#fbe3ea', '#e6e8f8'];
   const DEEP_NIGHT = ['#0b2a63', '#20145e', '#08393f', '#3a1254'];
 
   const glsl = colours => colours.map(hex =>
@@ -274,12 +271,12 @@
 
     // The light spills over the photograph's edges a little, stands in front of
     // its foot, and passes over it where it goes under the header.
-    float inside = insideAt(at), hidden = 0.;
+    float inside = insideAt(at), open = smoothstep(bar - 8., bar + ${FADE}., at.y), hidden = 0.;
     if (inside > -1.) hidden = smoothstep(-1., 1., inside) * (1. - .9 * exp(-max(inside, 0.) / 5.))
-      * (1. - .96 * exp(-max(photo.w - at.y, 0.) / 20.)) * smoothstep(bar - 8., bar + ${FADE}., at.y);
+      * (1. - .96 * exp(-max(photo.w - at.y, 0.) / 20.)) * open;
 
-    // Two families of colour stand side by side and wander into each other.
-    float light = 0., warm = 0., air = 0., rays = raysAt(slant, 0, below), family = 0., crowd = 0.;
+    // By night two families of colour stand side by side and wander into each other.
+    float light = 0., warm = 0., front = 0., air = 0., rays = raysAt(slant, 0, below), family = 0., crowd = 0.;
     if (deep < 900.) {
       family = noise(vec2((at.x - .30 * h) / 340. - time * .012, time * .03 + 60. + deep / 900.));
       crowd = line(at.x, k, 2.);
@@ -289,10 +286,11 @@
       vec4 lit = texelFetch(strands, ivec2(gl_FragCoord.xy), 0);
       vec2 uv = (at - room[k].xy) / room[k].zw;
       air = k == 0 ? smoothly(over, uv) : smoothly(foot, uv);
-      float feet = rise[k] * crowd, mist = .34 * smoothstep(.02, .8, air) * smoothstep(0., 24., h)
+      float feet = rise[k] * crowd, mist = mix(.17, .34, night) * smoothstep(.02, .8, air) * smoothstep(0., 24., h)
         * (1. - .7 * smoothstep(0., .8, h / high)) * rise[k] * (.45 + .55 * much) * mix(1., .5, calm);
-      float glow = feet * (.40 * exp(-max(h, 0.) / 14.) + .16 * exp(-max(h, 0.) / 90.)), seen = 1. - hidden;
+      float glow = feet * (.40 * exp(-max(h, 0.) / 14.) + mix(.08, .16, night) * exp(-max(h, 0.) / 90.)), seen = 1. - hidden;
       light = (lit.r + lit.g + glow + mist) * seen + (lit.b + lit.a) * (1. + .5 * night) + .32 * feet * exp(-max(h, 0.) / 5.5);
+      front = (lit.b + lit.a) / (light + .001);
       light = 1.02 * (1. - exp(-light));
       warm = (lit.g * seen + lit.a + smoothstep(.3, .7, family) * (glow + mist + .01)) /
         ((lit.r + lit.g) * seen + lit.b + lit.a + glow + mist + .01);
@@ -310,27 +308,29 @@
     float a = 0.;
     light *= smoothstep(0., .12, rise[k]) * smoothstep(0., 130., at.y);
     if (light > .002) {
-      light = mix(light, .92 * pow(light, 1.32), night);
+      light = mix(1.06 * pow(light, 1.75), .92 * pow(light, 1.32), night);
       light = mix(light, most[k] * (1. - exp(-light / most[k])), max(calm, 1. - smoothstep(bar - 20., bar + 110., at.y)));
-      float i = clamp(light + grain * .09 * smoothstep(.01, .25, light), 0., 1.);
-      ink = night < .5 ? mix(ramp(i, ${glsl(FOG)}), ramp(i, ${glsl(BENT)}), warm)
+      // The photograph is darker than the paper: faint ink would lie on it as a white
+      // veil. It is thin and grey there, but for the strands in front.
+      float veil = (1. - night) * open * (1. - exp(-max(inside, 0.) / 12.)) * (1. - .8 * smoothstep(.2, .8, front));
+      float i = clamp(light + grain * mix(.06, .09, night) * smoothstep(.01, .25, light), 0., 1.);
+      a = smoothstep(0., mix(.2, .62, veil), mix(light, i, night));
+      ink = night < .5 ? ramp(mix(i, .34 + .66 * i, veil), ${glsl(INK)})
         : mix(mix(ramp(i, ${glsl(OCEAN)}), ramp(i, ${glsl(AURORA)}), warm), ramp(i, ${glsl(TIPS)}), .85 * smoothstep(.10, .62, max(h, 0.) / stand[k].z));
-      a = smoothstep(0., .2, i);
     }
 
     // Behind it, the sky over a crest, and the deep below: slow tints, and the
     // last of the rays. The air carries the warm colours of the horizon up with it.
     float v = clamp(h / high - .6 * air + .1, 0., 1.);
     float sky = (1. - smoothstep(.55, 1., clamp(h / high, 0., 1.))) * smoothstep(-.8, .8, h) * rise[k] * min(1., much) * mix(1., .72, calm);
-    vec3 behind = mix(above(v, ${glsl(MORNING)}), above(v, ${glsl(EVENING)}), night);
+    vec3 behind = mix(${glsl(WASH)}, above(v, ${glsl(EVENING)}), night);
     float depths = smoothstep(60., 700., below) * (1. - sky) * (.42 + .50 * rays) * min(1.3, much) * risen;
     if (depths > 0.) {
       vec2 p = vec2(slant, at.y) / vec2(420., 760.);
       float one = smoothstep(.25, .75, noise(p + vec2(time * .018, 11.))), two = smoothstep(.25, .75, noise(p * 1.3 + vec2(31., time * .022)));
       float three = smoothstep(.3, .7, noise(p * .8 + vec2(-time * .015, 57.)));
-      vec3 day[4] = vec3[4](${glsl(DEEP_DAY)}), dark[4] = vec3[4](${glsl(DEEP_NIGHT)});
-      vec3 tint = mix(mix(mix(day[0], day[1], one), mix(day[2], day[3], two), three),
-        mix(mix(dark[0], dark[1], one), mix(dark[2], dark[3], two), three), night);
+      vec3 dark[4] = vec3[4](${glsl(DEEP_NIGHT)});
+      vec3 tint = mix(${glsl(WASH)}, mix(mix(dark[0], dark[1], one), mix(dark[2], dark[3], two), three), night);
       behind = mix(behind, tint, depths / max(depths + sky, .001));
       sky = sky + depths;
     }
@@ -340,7 +340,10 @@
     float last = smoothstep(0., 56., bottom - at.y);
     sky *= last;
     a = clamp(a * last + grain / 255., 0., 1.);
-    colour = vec4(mix(behind * sky, ink, a), 1. - (1. - sky) * (1. - a));
+    // By day the photograph's foot fades into the paper, or its straight edge would
+    // show between two strands.
+    float paper = (1. - night) * open * smoothstep(-2., 0., inside) * exp(-max(photo.w - at.y - 1., 0.) / 9.) * (1. - sky);
+    colour = vec4(mix(behind * sky + ${glsl(PAPER)} * paper, ink, a), 1. - (1. - sky - paper) * (1. - a));
   }`;
 
   // --- A star --------------------------------------------------------------
