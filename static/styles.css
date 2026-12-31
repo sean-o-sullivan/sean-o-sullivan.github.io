@@ -14,7 +14,6 @@
     --theme-control-hover: rgba(0, 0, 0, 0.07);
     --theme-overlay: rgba(255, 255, 255, 0.42);
     --theme-loading-surface: rgba(255, 255, 255, 0.9);
-    --theme-edge-mid: rgba(255, 255, 255, 0.2);
     --theme-track: #b8b8b8;
     --theme-track-thumb: #777777;
 }
@@ -35,7 +34,6 @@ html[data-theme="dark"] {
     --theme-control-hover: rgba(255, 255, 255, 0.1);
     --theme-overlay: rgba(0, 0, 0, 0.62);
     --theme-loading-surface: rgba(17, 17, 17, 0.92);
-    --theme-edge-mid: rgba(17, 17, 17, 0.22);
     --theme-track: #575757;
     --theme-track-thumb: #aaaaaa;
 }
