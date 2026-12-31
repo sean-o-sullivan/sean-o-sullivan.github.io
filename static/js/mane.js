@@ -883,9 +883,9 @@
   bar.className = 'home-header-light';
   bar.setAttribute('aria-hidden', 'true');
   const copy = bar.getContext('2d');
-  const barEnd = () => {        // px down the window; none when it is put away
+  const barEnd = () => {        // px down the window; 0 when it is put away
     const nav = document.querySelector('#navbar-container > nav');
-    if (!nav) return 0;
+    if (!nav) return null;
     if (bar.parentNode !== nav) {
       nav.prepend(bar);
       nav.classList.add('is-lit');
@@ -893,7 +893,8 @@
     return max(0, nav.getBoundingClientRect().bottom);
   };
   const lightBar = end => {
-    if (!end) return;
+    // Put away, it still shows its lowest edge at the top of the window.
+    if (end === null) return;
     const ratio = canvas.width / across, down = round((BAR + FADE) * ratio);
     if (bar.width !== canvas.width) bar.width = canvas.width;
     if (bar.height !== down) bar.height = down;
