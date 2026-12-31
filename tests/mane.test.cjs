@@ -81,3 +81,29 @@ test('the longest strands at the foot are drawn to their tips', () => {
   const line = Number(mane.match(/whole\.at\.split, ends\[1\]\.y - ([\d.]+) \* ends\[1\]\.tall\)/)[1]);
   assert.ok(line > longest);
 });
+
+// Pink and green mixed as paints make the brown of a cigarette packet.
+test('the daylight never goes brown on its way from pink to green', () => {
+  const colours = name => mane.match(new RegExp(`const ${name} = \\[(.*)\\];`))[1].match(/[\da-f]{6}/g)
+    .map(hex => [0, 2, 4].map(n => parseInt(hex.slice(n, n + 2), 16) / 255));
+  const steps = [...mane.match(/vec3 o = mix\(a, b[\s\S]+?\}/)[0].matchAll(/smoothstep\(([\d.]+), ([\d.]+), i\)/g)].map(([, from, to]) => [+from, +to]);
+  assert.equal(steps.length, 4);
+  const mix = (a, b, t) => a.map((v, n) => v + (b[n] - v) * t);
+  const ramp = (family, i) => steps.reduce((ink, [from, to], n) => {
+    const t = Math.min(1, Math.max(0, (i - from) / (to - from)));
+    return mix(ink, family[n + 1], t * t * (3 - 2 * t));
+  }, family[0]);
+  const fog = colours('FOG'), bent = colours('BENT');
+  for (let i = 0; i <= 1; i += .01) {
+    for (let warm = 0; warm <= 1; warm += .1) {
+      const ink = mix(ramp(fog, i), ramp(bent, i), warm);
+      // Oklab: how light it is, and how far towards red and yellow.
+      const [r, g, b] = ink.map(v => v > .04045 ? ((v + .055) / 1.055) ** 2.4 : v / 12.92);
+      const l = Math.cbrt(.4122 * r + .5363 * g + .0815 * b), m = Math.cbrt(.2119 * r + .6807 * g + .1074 * b), s = Math.cbrt(.0883 * r + .2817 * g + .63 * b);
+      const light = .2105 * l + .7936 * m - .0041 * s, red = 1.978 * l - 2.4286 * m + .4506 * s, yellow = .0259 * l + .7828 * m - .8087 * s;
+      const hue = Math.atan2(yellow, red) * 180 / Math.PI, strength = Math.hypot(red, yellow);
+      const brown = light > .4 && light < .9 && strength > .012 && strength < .075 && hue > 15 && hue < 128;
+      assert.ok(!brown, `at ${i.toFixed(2)}, ${warm.toFixed(1)}: ${ink.map(v => Math.round(v * 255))}`);
+    }
+  }
+});

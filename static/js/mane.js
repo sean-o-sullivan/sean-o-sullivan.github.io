@@ -87,16 +87,17 @@
 
   // Two families of colour by day and two by night, from faint to strongest. By
   // day they are two grasses: green, with heads as pink as Yorkshire fog's in
-  // June, or paler ones. Not orange: round the photograph's trees that is a fire.
-  const FOG = ['#fbe1ec', '#efb7d1', '#a9bb90', '#3f8a68', '#154552'];
-  const BENT = ['#fbeae6', '#eecfc6', '#b0c587', '#489063', '#175256'];
+  // June. Pink goes white before it turns green, since halfway between the two is
+  // brown. Not orange either: round the photograph's trees that is a fire.
+  const FOG = ['#fcd3df', '#fff0f2', '#c3e6d0', '#3d9869', '#0e4951'];
+  const BENT = ['#f8dce6', '#fdf5f6', '#cde9c8', '#50a263', '#134d4b'];
   const OCEAN = ['#0b1c52', '#1546ae', '#2f93ea', '#9bebf2', '#f2fffa'];
   const AURORA = ['#05302f', '#0c6d5a', '#25c48c', '#a8f7cc', '#f4ffe9'];
   const TIPS = ['#260f58', '#5a2bbc', '#a64be4', '#eaa8ff', '#fff0ff'];
   // The sky from the horizon up, and the four tints of the deep.
-  const MORNING = ['#fdeadb', '#f6e4ec', '#e6e7f6', '#d6e5f8'];
+  const MORNING = ['#fddde4', '#f9e4ec', '#e8e7f8', '#d4e4f8'];
   const EVENING = ['#0d4c66', '#102e70', '#1c1a59', '#120f33'];
-  const DEEP_DAY = ['#d9e8f8', '#e2efdc', '#f9e4ec', '#dceee6'];
+  const DEEP_DAY = ['#d9e7f8', '#def0e4', '#fbe3ea', '#e6e8f8'];
   const DEEP_NIGHT = ['#0b2a63', '#20145e', '#08393f', '#3a1254'];
 
   const glsl = colours => colours.map(hex =>
