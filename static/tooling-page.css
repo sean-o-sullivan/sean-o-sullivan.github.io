@@ -564,61 +564,40 @@
   line-height: 1.55;
 }
 
-.twister-project-page #navbar-container {
-  --twister-nav-surface-before: var(--theme-nav-solid);
-  --twister-nav-surface-after: var(--theme-nav-solid);
-  --twister-nav-surface-cut: 100%;
-  isolation: isolate;
+/* Twister ends on a black half, and its header turns black over it. A glass that
+ * inverts what is under it lies on the header and moves as it does, cut off where
+ * the black begins, under its copper line. project-page.js says where that is. */
+.twister-night,
+.twister-night > div {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
-.twister-project-page #navbar-container > nav {
-  background: linear-gradient(
-    to bottom,
-    var(--twister-nav-surface-before) 0,
-    var(--twister-nav-surface-before) var(--twister-nav-surface-cut),
-    var(--twister-nav-surface-after) var(--twister-nav-surface-cut),
-    var(--twister-nav-surface-after) 100%
-  );
+.twister-night {
+  top: calc(var(--twister-night-top) + 3px);
+  overflow: clip;
 }
 
-.twister-project-page #navbar-container.twister-navbar--adaptive .nav-container {
-  color: #fff;
-  mix-blend-mode: difference;
+.twister-night > div {
+  top: calc(-1 * (var(--twister-night-top) + 3px));
 }
 
-.twister-project-page #navbar-container.twister-navbar--dark .nav-container {
-  color: #fff;
+.twister-night > div::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  display: block;
+  height: 56px;
+  -webkit-backdrop-filter: invert(1);
+  backdrop-filter: invert(1);
 }
 
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .nav-name,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .nav-container a,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .nav-theme-toggle,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls button {
-  color: #fff;
-}
-
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls button:hover,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls button:focus-visible {
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__controls button:focus-visible,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input:focus-visible,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about a:focus-visible {
-  outline-color: #fff;
-}
-
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-webkit-slider-runnable-track,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-webkit-slider-thumb,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-moz-range-track,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-moz-range-progress,
-.twister-project-page #navbar-container:is(.twister-navbar--adaptive, .twister-navbar--dark) .portfolio-audio-player__about input[type="range"]::-moz-range-thumb {
-  background: #fff;
-}
-
-.twister-project-page .edge-blur--top {
-  background: none;
+/* By night the header is nearly black already. */
+html[data-theme="dark"] .twister-night > div::before {
+  -webkit-backdrop-filter: contrast(1.2);
+  backdrop-filter: contrast(1.2);
 }
 
 .twister-project-page #footer-container {
