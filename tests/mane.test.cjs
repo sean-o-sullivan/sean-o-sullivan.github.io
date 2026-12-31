@@ -30,6 +30,12 @@ test('it keeps still under reduced motion and rests while the tab is hidden', ()
   assert.match(mane, /const moving = kit && !document\.hidden && !reducedMotion\.matches;/);
 });
 
+test('it asks whether it is night again as it starts, since a tab may wait before that', () => {
+  const start = mane.slice(mane.lastIndexOf('requestAnimationFrame(() => setTimeout(() => {'));
+  const asked = start.indexOf('night = isNight();'), drawn = start.indexOf('prepare()'), told = start.indexOf('new MutationObserver');
+  assert.ok(asked > 0 && asked < drawn && drawn < told);
+});
+
 test('it lies under the page and never takes a click', () => {
   const rule = css.match(/\.home-mane \{([^}]*)\}/)[1];
   assert.match(rule, /z-index: -1;/);

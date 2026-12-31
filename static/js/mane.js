@@ -1090,6 +1090,8 @@
 
   // After the page itself has been painted.
   requestAnimationFrame(() => setTimeout(() => {
+    // The theme may have changed since, in another tab for one.
+    night = isNight();
     newDay();
     if (!prepare()) return;
     lookUp();
