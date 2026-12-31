@@ -4,7 +4,6 @@
 body.project-page {
   --project-width: 1240px;
   --project-gutter: clamp(18px, 5vw, 48px);
-  --project-nav-reveal: 56px;
   --nav-surface: var(--theme-nav-surface);
   /* The writeup's body text. Every step of its type is a fixed ratio of this,
    * so changing it scales the set together: at 15px, title 26.25 > section
@@ -13,7 +12,7 @@ body.project-page {
   box-sizing: border-box;
   min-width: 0;
   margin: 0 !important;
-  padding: 0 !important;
+  padding: 56px 0 0 !important;    /* the header's room */
   overflow-x: hidden;
   opacity: 1 !important;
   visibility: visible !important;
@@ -27,10 +26,12 @@ body.project-page {
   box-sizing: inherit;
 }
 
+/* It leaves with the page on the way down and comes back as soon as the page is
+ * scrolled up. It sticks inside a track whose end nav-loader.js keeps just under it. */
 .project-page #navbar-container {
-  position: sticky;
+  position: absolute;
   top: 0;
-  left: auto;
+  left: 0;
   z-index: 100;
   height: 56px;
   background: transparent;
@@ -39,10 +40,11 @@ body.project-page {
 }
 
 .project-page #navbar-container > nav {
+  position: sticky;
+  top: 0;
   height: 56px;
   background: var(--theme-nav-solid);
   pointer-events: auto;
-  transform: translateY(calc(var(--project-nav-reveal) - 56px));
 }
 
 .project-page .edge-blur--top {
@@ -52,7 +54,6 @@ body.project-page {
     var(--theme-edge-mid) 45%,
     var(--theme-bg) 100%
   );
-  transform: translateY(var(--project-nav-reveal)) scaleY(-1);
 }
 
 .project-page .nav-container {

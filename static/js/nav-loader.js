@@ -55,13 +55,16 @@ const loadPortfolioMusic = () => {
     return window.portfolioMusicScriptPromise;
 };
 
-// On the homepage the browser moves the header by itself. It sticks inside a track
-// that ends just under it, so it leaves with the page and comes back with it, and
-// never shakes on a phone, where the page moves before a script hears of it. Here
-// only the track's end is moved, while the header is still or out of sight.
-const initHomeNavbar = (track) => {
+// The browser moves the header by itself. It sticks inside a track that ends just
+// under it, so it leaves with the page and comes back with it, and never shakes on
+// a phone, where the page moves before a script hears of it. Here only the track's
+// end is moved, while the header is still or out of sight.
+const initNavbarReveal = (track) => {
+    const home = document.body.classList.contains('home-page');
+    if (!home && !document.body.classList.contains('project-page')) return;
+
     const navHeight = 56;
-    const fade = 36;    // px that it softens under itself, as in home.css
+    const fade = home ? 36 : 0;    // px that it softens under itself, as in home.css
     let end = navHeight;
 
     const endAt = next => {
@@ -83,64 +86,6 @@ const initHomeNavbar = (track) => {
         if (event.target.matches(':focus-visible')) endAt(Math.max(0, window.scrollY) + navHeight);
     });
     window.addEventListener('scroll', update, { passive: true });
-};
-
-const initNavbarReveal = (navContainer) => {
-    if (document.body.classList.contains('home-page')) {
-        initHomeNavbar(navContainer);
-        return;
-    }
-
-    // A project page's edges follow the header too, so the body carries its
-    // position there.
-    if (!document.body.classList.contains('project-page')) return;
-    const holder = document.body;
-
-    const navHeight = 56;
-    let lastScrollY = Math.max(0, window.scrollY);
-    let reveal = Math.max(0, navHeight - lastScrollY);
-    let renderedReveal = null;
-    let scheduled = false;
-
-    const render = () => {
-        const nextReveal = `${reveal}px`;
-
-        if (nextReveal !== renderedReveal) {
-            renderedReveal = nextReveal;
-            holder.style.setProperty('--project-nav-reveal', nextReveal);
-        }
-
-        document.dispatchEvent(new Event('project-nav-position'));
-    };
-
-    const update = () => {
-        scheduled = false;
-
-        const scrollY = Math.max(0, window.scrollY);
-        const delta = scrollY - lastScrollY;
-
-        if (scrollY === 0) {
-            reveal = navHeight;
-        } else {
-            reveal = Math.min(navHeight, Math.max(0, reveal - delta));
-        }
-
-        lastScrollY = scrollY;
-        render();
-    };
-
-    const scheduleUpdate = () => {
-        if (scheduled) return;
-        scheduled = true;
-        window.requestAnimationFrame(update);
-    };
-
-    render();
-    navContainer.addEventListener('focusin', () => {
-        reveal = navHeight;
-        render();
-    });
-    window.addEventListener('scroll', scheduleUpdate, { passive: true });
 };
 
 document.addEventListener('DOMContentLoaded', async function() {
