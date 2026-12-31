@@ -26,9 +26,9 @@
 // It is one WebGL2 canvas, a little taller than the window, that follows it down
 // the page. It lies over the photograph and under everything else. Behind words
 // it is softer and paler, so they stay easy to read. It scrolls with the page
-// because Safari on an iPhone draws nothing fixed under its toolbar. The header
-// has no ground of its own: it shows this same light, and what is scrolled under
-// it fades into that. The picture rests when the tab is hidden and keeps still
+// because Safari on an iPhone draws nothing fixed under its toolbar, and nothing in
+// it depends on where the window is: there the page moves under a finger before a
+// script hears of it. The picture rests when the tab is hidden and keeps still
 // under reduced motion. Without WebGL2 the ground is plain.
 (() => {
   'use strict';
@@ -65,7 +65,6 @@
   const TEXTS = 40;             // the most lines of text there can be before the stars
   const RADIAN = 487;           // px it takes up in the sky, so 8.5 for a degree
   const LOOK = 2 * atan(72 / RADIAN);     // rad; how far up we look, which is 144 px over the horizon
-  const BAR = 56, FADE = 36;    // px; the header, and what fades out under it, as in home.css
 
   // The wind and the strands.
   const BREEZE = 300 * sqrt(WIND);                // px/s, well above the strands
@@ -227,7 +226,6 @@
   uniform float bottom, split;      // the page's end; where one crest's part gives way to the other's
   uniform float risen;              // how far up the light of the whole page is
   uniform vec2 rise, most;          // and of each crest; the deepest it goes behind words
-  uniform float bar;                // where the header ends, if it is out
   uniform vec4 room[2];             // the air's grid: left, top, and its size
   uniform sampler2D strands, over, foot;
 
@@ -269,11 +267,11 @@
     float along = at.x - .35 * h, tall = noise(vec2(along / 34., 41.)) + .6 * noise(vec2(along / 11., 43.)) - .8;
     float calm = calmAt(at + vec2(0., k == 1 || photo.x > words[0].z ? 48. * tall : 0.), k);
 
-    // The light spills over the photograph's edges a little, stands in front of
-    // its foot, and passes over it where it goes under the header.
-    float inside = insideAt(at), open = smoothstep(bar - 8., bar + ${FADE}., at.y), hidden = 0.;
+    // The light spills over the photograph's edges a little, and stands in front of
+    // its foot.
+    float inside = insideAt(at), hidden = 0.;
     if (inside > -1.) hidden = smoothstep(-1., 1., inside) * (1. - .9 * exp(-max(inside, 0.) / 5.))
-      * (1. - .96 * exp(-max(photo.w - at.y, 0.) / 20.)) * open;
+      * (1. - .96 * exp(-max(photo.w - at.y, 0.) / 20.));
 
     // By night two families of colour stand side by side and wander into each other.
     float light = 0., warm = 0., front = 0., air = 0., rays = raysAt(slant, 0, below), family = 0., crowd = 0.;
@@ -309,10 +307,10 @@
     light *= smoothstep(0., .12, rise[k]) * smoothstep(0., 130., at.y);
     if (light > .002) {
       light = mix(1.06 * pow(light, 1.75), .92 * pow(light, 1.32), night);
-      light = mix(light, most[k] * (1. - exp(-light / most[k])), max(calm, 1. - smoothstep(bar - 20., bar + 110., at.y)));
+      light = mix(light, most[k] * (1. - exp(-light / most[k])), calm);
       // The photograph is darker than the paper: faint ink would lie on it as a white
       // veil. It is thin and grey there, but for the strands in front.
-      float veil = (1. - night) * open * (1. - exp(-max(inside, 0.) / 12.)) * (1. - .8 * smoothstep(.2, .8, front));
+      float veil = (1. - night) * (1. - exp(-max(inside, 0.) / 12.)) * (1. - .8 * smoothstep(.2, .8, front));
       float i = clamp(light + grain * mix(.06, .09, night) * smoothstep(.01, .25, light), 0., 1.);
       a = smoothstep(0., mix(.2, .62, veil), mix(light, i, night));
       ink = night < .5 ? ramp(mix(i, .34 + .66 * i, veil), ${glsl(INK)})
@@ -342,7 +340,7 @@
     a = clamp(a * last + grain / 255., 0., 1.);
     // By day the photograph's foot fades into the paper, or its straight edge would
     // show between two strands.
-    float paper = (1. - night) * open * smoothstep(-2., 0., inside) * exp(-max(photo.w - at.y - 1., 0.) / 9.) * (1. - sky);
+    float paper = (1. - night) * smoothstep(-2., 0., inside) * exp(-max(photo.w - at.y - 1., 0.) / 9.) * (1. - sky);
     colour = vec4(mix(behind * sky + ${glsl(PAPER)} * paper, ink, a), 1. - (1. - sky - paper) * (1. - a));
   }`;
 
@@ -862,44 +860,14 @@
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     ends.forEach(({ y, high, text, view: [x, horizon, way] }, k) => {
       if (top > y + 40 || top + height < y - 1.2 * high) return;
-      // The name in the header passes before them too.
-      const name = !k && document.querySelector('.nav-name')?.getBoundingClientRect(), down = window.scrollY;
-      const lines = name ? [...text, [name.left, name.top + down, name.right, name.bottom + down]] : text;
       gl.uniformMatrix3fv(star.at.turn, false, window.Sky.facing(now, way, LOOK));
       gl.uniform4f(star.at.view, x, horizon - 144, RADIAN, LOOK);
       gl.uniform1i(star.at.field, k);
-      gl.uniform1i(star.at.texts, lines.length);
-      if (lines.length) gl.uniform4fv(star.at.text, lines.flat());
+      gl.uniform1i(star.at.texts, text.length);
+      if (text.length) gl.uniform4fv(star.at.text, text.flat());
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, stars[0].length / 4);
     });
     gl.disable(gl.BLEND);
-  };
-
-  // --- The header ----------------------------------------------------------
-
-  // It has no ground of its own. It shows the light of the page where it is, and
-  // whatever is scrolled under it goes out in that light.
-  const bar = document.createElement('canvas');
-  bar.className = 'home-header-light';
-  bar.setAttribute('aria-hidden', 'true');
-  const copy = bar.getContext('2d');
-  const barEnd = () => {        // px down the window; 0 when it is put away
-    const nav = document.querySelector('#navbar-container > nav');
-    if (!nav) return null;
-    if (bar.parentNode !== nav) {
-      nav.prepend(bar);
-      nav.classList.add('is-lit');
-    }
-    return max(0, nav.getBoundingClientRect().bottom);
-  };
-  const lightBar = end => {
-    // Put away, it still shows its lowest edge at the top of the window.
-    if (end === null) return;
-    const ratio = canvas.width / across, down = round((BAR + FADE) * ratio);
-    if (bar.width !== canvas.width) bar.width = canvas.width;
-    if (bar.height !== down) bar.height = down;
-    copy.clearRect(0, 0, bar.width, down);
-    copy.drawImage(canvas, 0, (window.scrollY + end - BAR - top) * ratio, bar.width, down, 0, 0, bar.width, down);
   };
 
   // --- Drawing -------------------------------------------------------------
@@ -1001,12 +969,9 @@
     gl.uniform2f(whole.at.rise, ...rises);
     // Black on it is easy to read; the greys at the foot want it paler.
     gl.uniform2f(whole.at.most, .56 - .14 * night, .22 + .06 * night);
-    const end = barEnd();
-    gl.uniform1f(whole.at.bar, end ? window.scrollY + end : -1e4);
     gl.bindVertexArray(kit.square);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     drawStars(now, share);
-    lightBar(end);
   };
 
   // --- Running it ----------------------------------------------------------
@@ -1118,7 +1083,6 @@
     // A touch goes on moving while it scrolls the page; its pointer does not.
     window.addEventListener('touchstart', () => { from = null; }, { passive: true });
     window.addEventListener('touchmove', event => reach(event.touches[0], event.timeStamp), { passive: true });
-    document.addEventListener('project-nav-position', () => { if (kit && reducedMotion.matches) drawStill(); });
     document.addEventListener('visibilitychange', run);
     reducedMotion.addEventListener?.('change', run);
     // Day or night, its light comes up from nothing: the grass never mixes with the sky.

@@ -55,13 +55,46 @@ const loadPortfolioMusic = () => {
     return window.portfolioMusicScriptPromise;
 };
 
+// On the homepage the browser moves the header by itself. It sticks inside a track
+// that ends just under it, so it leaves with the page and comes back with it, and
+// never shakes on a phone, where the page moves before a script hears of it. Here
+// only the track's end is moved, while the header is still or out of sight.
+const initHomeNavbar = (track) => {
+    const navHeight = 56;
+    const fade = 36;    // px that it softens under itself, as in home.css
+    let end = navHeight;
+
+    const endAt = next => {
+        if (next === end) return;
+        end = next;
+        track.style.height = `${end}px`;
+    };
+
+    const update = () => {
+        // A phone's page can be pulled past its two ends.
+        const last = document.documentElement.scrollHeight - window.innerHeight;
+        const scrollY = Math.max(0, Math.min(last, window.scrollY));
+        endAt(Math.min(scrollY + navHeight, Math.max(scrollY - fade, end)));
+    };
+
+    update();
+    // By keyboard only: a click must not move what it is on.
+    track.addEventListener('focusin', event => {
+        if (event.target.matches(':focus-visible')) endAt(Math.max(0, window.scrollY) + navHeight);
+    });
+    window.addEventListener('scroll', update, { passive: true });
+};
+
 const initNavbarReveal = (navContainer) => {
+    if (document.body.classList.contains('home-page')) {
+        initHomeNavbar(navContainer);
+        return;
+    }
+
     // A project page's edges follow the header too, so the body carries its
-    // position there. On the homepage only the header needs it.
-    const holder = document.body.classList.contains('project-page') ? document.body
-        : document.body.classList.contains('home-page') ? navContainer
-        : null;
-    if (!holder) return;
+    // position there.
+    if (!document.body.classList.contains('project-page')) return;
+    const holder = document.body;
 
     const navHeight = 56;
     let lastScrollY = Math.max(0, window.scrollY);

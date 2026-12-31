@@ -203,11 +203,11 @@ html[data-theme="dark"] .home-page .home-opening__copy a {
   margin: 0;
 }
 
-/* As on the project pages: it leaves with the page on the way down and
- * comes back as soon as the page is scrolled up (nav-loader.js). */
+/* As on the project pages, it leaves with the page on the way down and comes
+ * back as soon as the page is scrolled up. It sticks inside a track whose end
+ * nav-loader.js keeps just under it. */
 .site-header {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 10;
   width: 100%;
   height: var(--header-height);
@@ -216,33 +216,50 @@ html[data-theme="dark"] .home-page .home-opening__copy a {
 }
 
 .home-page #navbar-container {
-  position: static;
-  height: 100%;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--header-height);
   background: transparent;
   transition: none;
 }
 
 .home-page #navbar-container > nav {
+  position: sticky;
+  top: 0;
+  height: var(--header-height);
   pointer-events: auto;
-  transform: translateY(calc(var(--project-nav-reveal, 56px) - 56px));
 }
 
-/* It has no ground of its own: it shows the light of the page where it is
- * (mane.js), and what is scrolled under it fades out in that. Without the
- * light, it is the plain ground. */
-.home-page #navbar-container > nav:not(.is-lit)::before,
-.home-header-light {
+/* The browser itself blurs what passes under it, and under the top of the window
+ * when it is away. A script would be a picture late: on a phone the page moves
+ * before the script hears of it. */
+.home-record::before,
+.home-page #navbar-container > nav::before {
   content: "";
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: calc(100% + 36px);
   pointer-events: none;
-  background: var(--theme-bg);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   -webkit-mask-image: linear-gradient(to top, transparent, #000 44px);
   mask-image: linear-gradient(to top, transparent, #000 44px);
+}
+
+.home-record::before {
+  position: sticky;
+  z-index: 9;
+  top: 0;
+  display: block;
+  height: 36px;
+  margin-bottom: -36px;
+}
+
+.home-page #navbar-container > nav::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 -36px;
+  background: var(--theme-bg);
+  background: color-mix(in srgb, var(--theme-bg) 62%, transparent);
 }
 
 .gallery-easter-egg {

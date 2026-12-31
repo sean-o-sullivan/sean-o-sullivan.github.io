@@ -47,15 +47,15 @@ test('the photograph stands under the light, with the corners the light goes rou
   assert.equal(Number(css.match(/\.home-opening__wind \{\s*border-radius: (\d+)px;/)[1]), number(mane, 'CORNER'));
 });
 
-test('the header shows as much of the light as it has room for', () => {
-  assert.equal(number(mane, 'BAR'), number(read('static/js/nav-loader.js'), 'navHeight'));
-  const rule = css.match(/\.home-header-light \{([^}]*)\}/)[1];
-  assert.equal(Number(rule.match(/height: calc\(100% \+ (\d+)px\);/)[1]), number(mane, 'FADE'));
+// On a phone the page moves under a finger before a script hears of it, so whatever
+// a script draws or moves under the header shakes against the page.
+test('the browser itself softens what passes under the header and under the top of the window', () => {
+  const rule = css.match(/\.home-record::before,\s*\.home-page #navbar-container > nav::before \{([^}]*)\}/)[1];
+  assert.match(rule, /\n  -webkit-backdrop-filter: blur\(/);
+  assert.match(rule, /\n  backdrop-filter: blur\(/);
   assert.match(rule, /pointer-events: none;/);
-  // Until the light is there, the header stands on plain ground. An older browser
-  // would drop the whole rule over a selector it does not know.
-  assert.match(css, /nav:not\(\.is-lit\)::before,\s*\.home-header-light \{/);
-  assert.match(mane, /classList\.add\('is-lit'\)/);
+  assert.match(css, /\.home-record::before \{\s+position: sticky;[^}]*\btop: 0;/);
+  assert.doesNotMatch(mane, /navbar|nav-name/);
 });
 
 test('every input of the shaders is set', () => {
